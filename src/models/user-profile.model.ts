@@ -275,7 +275,7 @@ export class UserProfileModel {
       .limit(limit)
       .toArray();
 
-    return docs.map(doc => this.mapToUserProfile(doc));
+    return docs.map((doc: any) => this.mapToUserProfile(doc));
   }
 
   private mapToUserProfile(doc: any): UserProfile {

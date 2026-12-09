@@ -117,7 +117,7 @@ export class CheckoutSessionModel {
       .limit(limit)
       .toArray();
 
-    return docs.map(doc => this.mapToSession(doc));
+    return docs.map((doc: any) => this.mapToSession(doc));
   }
 
   async findRecent(limit: number = 50): Promise<CheckoutSession[]> {
@@ -128,7 +128,7 @@ export class CheckoutSessionModel {
       .limit(limit)
       .toArray();
 
-    return docs.map(doc => this.mapToSession(doc));
+    return docs.map((doc: any) => this.mapToSession(doc));
   }
 
   async cleanup(olderThanDays: number = 30): Promise<number> {
