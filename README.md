@@ -2,6 +2,22 @@
 
 A sophisticated AI-powered checkout solution that combines Omise payment gateway with Claude AI using the Model Context Protocol (MCP). This solution provides an intelligent, conversational checkout experience for e-commerce applications.
 
+## 🆕 Omise Agent Links+ (new concept · Thailand first)
+
+Let AI agents shop at Omise-verified merchants **without ever holding payment credentials**. The agent files a purchase request; if it fits the spending mandate the user set, Omise creates a single-use, time-limited payment link and sends it to the user on LINE. **Paying the link (PromptPay, TrueMoney, mobile banking, card + 3DS) is the approval.**
+
+```bash
+npm install
+npm run demo:links                                   # whole flow in one process (simulator)
+AGENT_LINKS_DEMO_AGENT_TOKEN=alk_demo npm run dev:links  # API on http://localhost:3100
+npm test                                             # 46 tests
+```
+
+- Concept, architecture, API, MCP tools and roadmap (Japanese): **[docs/AGENT_LINKS_PLUS.md](docs/AGENT_LINKS_PLUS.md)**
+- Code: `src/agent-links/` · consumer-agent MCP server: `npm run mcp:agent-links`
+
+The conversational merchant checkout described below is the earlier concept and still works as before.
+
 ## ⚡ Quick Start
 
 ```bash

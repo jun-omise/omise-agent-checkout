@@ -10,9 +10,13 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "mcp": "node dist/mcp/server.js",
+    "dev:links": "tsx watch src/agent-links/server.ts",
+    "start:links": "node dist/agent-links/server.js",
+    "mcp:agent-links": "tsx src/agent-links/mcp/server.ts",
+    "demo:links": "tsx src/agent-links/demo.ts",
     "db:init": "tsx src/scripts/init-database.ts",
     "db:init:prod": "node dist/scripts/init-database.js",
-    "test": "echo \"Tests coming soon\" && exit 0"
+    "test": "tsx --test test/agent-links/*.test.ts"
   },
   "keywords": [
     "omise",
