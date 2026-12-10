@@ -87,6 +87,13 @@ src/agent-links/
 ├── app.ts / server.ts  設定・組み立て・起動
 ├── seed.ts / demo.ts   架空のタイの加盟店と、デモのシナリオ
 └── mcp/                消費者エージェント向けの MCP サーバー（stdio）
+
+demo/agent-links/       インタラクティブデモ（上のコードをブラウザ用にバンドル）
+├── engine.ts           本物のサービスをブラウザで動かすアダプター
+├── scenarios.ts        6つの台本（セリフは台本、ツール結果は本物）
+├── ui.ts / index.html  画面（エージェント・エンジン・スマホ）
+└── crypto-shim.ts      node:crypto の代わり（SHA-256・乱数）
+scripts/build-agent-links-demo.mjs → public/agent-links-demo.html（1ファイル）
 ```
 
 ### REST API
@@ -128,13 +135,23 @@ src/agent-links/
 ```bash
 npm install
 npm run demo:links          # シナリオ全体を1プロセスで実行（シミュレーター）
-npm test                    # 46 テスト（ポリシー・サービス・HTTP/MCP の E2E・プロバイダー契約）
+npm test                    # 55 テスト（ポリシー・サービス・HTTP/MCP の E2E・プロバイダー契約・デモの台本）
 ```
+
+### インタラクティブデモ
+
+`public/agent-links-demo.html` をブラウザで開くと、エージェントとの会話、エンジンの判定、ユーザーのスマホ（LINE → Omise の決済ページ → PromptPay・銀行アプリ・TrueMoney・3-D セキュア）が並んで動きます。API サーバーを起動している場合は `http://localhost:3100/demo` でも開けます。
+
+- ポリシーエンジン・サービス・シミュレーター・通知文面は `src/agent-links/` の本物のコードを、そのままブラウザで動かしています。ツールの結果は MCP サーバーが返すものと同じ JSON です。台本なのはエージェントのセリフだけです。
+- シナリオは6つ：支払い＝承認／範囲外は届かない／承認待ちも予算を確保／加盟店審査と偽の通知／期限切れと自動返金／返金リクエスト。
+- 画面の言語は日本語・英語、スマホは タイ語・英語・日本語 を切り替えられます。再生・一時停止・次へ・速度 2×、スマホの画面を自分でタップして進めることもできます。
+- URL パラメータ：`?scenario=late`、`?lang=en`、`?phone=en`、`?autoplay=0`、`?speed=2`、`?theme=dark`。
+- `src/agent-links/` か `demo/agent-links/` を変更したら `npm run build:demo` で作り直します。台本は `test/agent-links/demo.test.ts` で本物のエンジンに対して検証しています。
 
 API サーバー（デモデータ付き）：
 
 ```bash
-AGENT_LINKS_DEMO_AGENT_TOKEN=alk_demo npm run dev:links    # http://localhost:3100
+AGENT_LINKS_DEMO_AGENT_TOKEN=alk_demo npm run dev:links    # http://localhost:3100（デモは /demo）
 ```
 
 Claude Desktop / Claude Code から使う場合：

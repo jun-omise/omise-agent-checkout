@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Omise Agent Links+ · Concept demo</title>
+<meta name="description" content="How an AI agent shops without payment credentials: a mandate, a single-use Omise payment link, and paying as approval.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/*
+  PLAN · Omise Agent Links+ concept demo
+  ─ Register: a precision instrument. Aluminium ground (#e9eaec) / night (#141517), white
+    instrument cards with hairlines, black ink, and one orange pointer (#ff4f00) that always
+    marks "where the purchase is now": the route token, reserved budget, tap hints.
+  ─ Type: Geist 500 for headings, Geist for text, Geist Mono for ids, amounts and JSON.
+    Thai and Japanese fall back to Noto Sans Thai / Noto Sans JP. Nothing below 13px.
+  ─ Layout: header · scenario tabs · narration with transport · stage of three instruments:
+      agent chat (scripted lines, live tool JSON) | engine (route rail, mandate meters,
+      policy trace, payment links, events) | phone (LINE thread, hosted Omise page,
+      PromptPay / bank / wallet / 3-D Secure screens).
+    Desktop fits one screen; ≤1180px the engine spans the top with agent + phone below and the
+    narration sticks; ≤760px everything stacks in story order.
+  ─ The phone keeps its own light palette in both themes. Colours inside it say whose screen it
+    is: Omise blue for the hosted page, green for the bank, orange for the wallet.
+  ─ Motion: token glides along the rail, checks tick in sequence, sheets rise from the bottom.
+    All of it collapses under prefers-reduced-motion.
+*/
+:root {
+  --ground: #e9eaec;
+  --panel: #ffffff;
+  --panel-2: #f4f5f6;
+  --ink: #111214;
+  --ink-2: #3b3e45;
+  --muted: #6a6e77;
+  --line: #d6d8dc;
+  --line-2: #e7e8eb;
+  --accent: #ff4f00;
+  --accent-ink: #c43c00;
+  --accent-soft: rgba(255, 79, 0, 0.12);
+  --ok: #0b7a4b;
+  --ok-soft: rgba(11, 122, 75, 0.1);
+  --bad: #c8231f;
+  --bad-soft: rgba(200, 35, 31, 0.08);
+  --warn: #9a5200;
+  --code-bg: #16171a;
+  --code-ink: #e4e6ea;
+  --shadow: 0 1px 0 rgba(17, 18, 20, 0.04), 0 14px 34px -22px rgba(17, 18, 20, 0.35);
+  --sans: "Geist", "Noto Sans Thai", "Noto Sans JP", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ph-blue: #1d5cff;
+  --ph-ink: #101114;
+  --ph-muted: #5d6470;
+  --ph-line: #e3e6ea;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --ground: #141517;
+  --panel: #1c1d20;
+  --panel-2: #24262a;
+  --ink: #f1f2f4;
+  --ink-2: #c8cad0;
+  --muted: #979ba5;
+  --line: #303238;
+  --line-2: #27292d;
+  --accent: #ff5a1a;
+  --accent-ink: #ff8a5a;
+  --accent-soft: rgba(255, 90, 26, 0.16);
+  --ok: #45d095;
+  --ok-soft: rgba(69, 208, 149, 0.12);
+  --bad: #ff6f66;
+  --bad-soft: rgba(255, 111, 102, 0.12);
+  --warn: #f0a640;
+  --code-bg: #0e0f11;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 14px 34px -22px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 15px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { width: 1em; height: 1em; flex: none; }
+.mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+.muted { color: var(--muted); font-weight: 400; }
+h1, h2, h3 { margin: 0; font-weight: 500; letter-spacing: -0.01em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ─── shell ─── */
+.app {
+  height: 100dvh;
+  min-height: 700px;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 20px 20px;
+  max-width: 1680px;
+  margin: 0 auto;
+}
+.top { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.mark {
+  width: 34px; height: 34px; border-radius: 10px; background: var(--ink); color: var(--ground);
+  display: grid; place-items: center;
+}
+.mark svg { width: 20px; height: 20px; }
+.name { font-weight: 500; font-size: 17px; letter-spacing: -0.02em; line-height: 1.1; }
+.name span { color: var(--accent); }
+.by { font-size: 13px; color: var(--muted); line-height: 1.2; }
+.badge {
+  font-size: 13px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px;
+  color: var(--ink-2); white-space: nowrap;
+}
+.tagline { margin: 0; color: var(--ink-2); font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prefs { display: flex; align-items: center; gap: 8px; flex: none; }
+.seg { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.seg-inner, .seg.solo {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--panel-2);
+  border: 1px solid var(--line-2);
+}
+.seg button {
+  border: 0; background: none; padding: 4px 9px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--muted);
+}
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+  display: grid; place-items: center; color: var(--ink-2);
+}
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn:hover { color: var(--ink); border-color: var(--muted); }
+
+/* scenario tabs */
+.scenes { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tabs {
+  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0;
+  padding: 3px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 12px;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none;
+  padding: 7px 12px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap;
+}
+.tabs button .n { font-size: 13px; color: var(--muted); }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.tabs button[aria-selected="true"] .n { color: var(--accent); }
+.scenes .tools { display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* narration */
+.narration {
+  position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 20px; align-items: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 14px 20px;
+  box-shadow: var(--shadow); z-index: 20;
+}
+.narration::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.n-meta { display: flex; flex-direction: column; gap: 8px; }
+#step-count { font: 500 13px var(--mono); color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; }
+.dots { display: flex; gap: 4px; }
+.dots span { width: 12px; height: 4px; border-radius: 2px; background: var(--line); transition: background 0.3s; }
+.dots span.on { background: var(--ink); }
+.dots span.on:last-of-type { background: var(--ink); }
+.n-text h2 { font-size: 19px; line-height: 1.3; }
+.n-text p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.6; max-width: 90ch; min-height: 3.2em; }
+.narration.finished h2::after {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 10px; border-radius: 50%; background: var(--ok); vertical-align: middle;
+}
+.after { display: inline-flex; gap: 14px; margin-left: 10px; }
+.link-btn { border: 0; background: none; padding: 0; color: var(--accent-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.transport { display: flex; gap: 8px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 14px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 14px; font-weight: 500; white-space: nowrap;
+}
+.btn svg { width: 14px; height: 14px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+#play { min-width: 112px; }
+
+/* ─── stage ─── */
+.stage {
+  display: grid; grid-template-columns: 340px minmax(0, 1fr) minmax(300px, 380px);
+  gap: 16px; min-height: 0;
+}
+.pane { min-height: 0; }
+
+/* agent */
+.agent-pane {
+  display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 18px; box-shadow: var(--shadow); overflow: hidden;
+}
+.pane-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.pane-head h2 { font-size: 15px; }
+.pane-head p { margin: 0; font-size: 13px; color: var(--muted); }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line);
+  display: grid; place-items: center; color: var(--ink);
+}
+.avatar svg { width: 18px; height: 18px; }
+.holds {
+  display: grid; gap: 6px; margin: 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); font-size: 13px;
+}
+.holds > div { display: flex; align-items: center; gap: 8px; }
+.holds svg { width: 15px; height: 15px; }
+.h-yes { color: var(--ink); }
+.h-yes svg { color: var(--accent); }
+.h-yes span { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.h-yes em { font-style: normal; color: var(--muted); }
+.h-yes b { font-weight: 500; font-family: var(--mono); font-size: 13px; }
+.h-no { color: var(--muted); }
+.h-no svg { color: var(--bad); }
+.h-no s { text-decoration-thickness: 1px; }
+.chat {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 14px 12px 8px; display: flex; flex-direction: column; gap: 10px;
+  scrollbar-width: thin;
+}
+.chat > * { flex: none; }
+.msg {
+  max-width: 88%; padding: 9px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap;
+  animation: rise 0.3s ease both;
+}
+.msg.user { align-self: flex-end; background: var(--ink); color: var(--panel); border-bottom-right-radius: 5px; }
+.msg.agent { align-self: flex-start; background: var(--panel-2); border-bottom-left-radius: 5px; }
+.msg.typing { display: inline-flex; gap: 4px; padding: 13px 14px; }
+.msg.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+.msg.typing i:nth-child(2) { animation-delay: 0.15s; }
+.msg.typing i:nth-child(3) { animation-delay: 0.3s; }
+details.tool {
+  align-self: stretch; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); font-size: 13px;
+  animation: rise 0.3s ease both;
+}
+details.tool summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px;
+  padding: 7px 10px; cursor: pointer; list-style: none;
+}
+details.tool summary::-webkit-details-marker { display: none; }
+.ti { color: var(--accent); display: grid; }
+.ti svg { width: 14px; height: 14px; }
+.tn { font: 500 13px var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta { order: 4; flex: 1 0 100%; padding-left: 22px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
+.ta:empty { display: none; }
+.tb { margin-left: auto; font-size: 13px; font-weight: 500; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); color: var(--ink-2); white-space: nowrap; }
+.tb.ok { background: var(--ok-soft); color: var(--ok); }
+.tb.bad { background: var(--bad-soft); color: var(--bad); }
+.tb.warn { background: var(--accent-soft); color: var(--accent-ink); }
+details.tool.pending .tb { animation: blink 1s infinite; }
+details.tool[open] summary { border-bottom: 1px solid var(--line-2); }
+.tj { padding: 8px 10px 10px; }
+.tl { font: 500 13px var(--mono); color: var(--muted); margin-bottom: 4px; }
+.tj pre {
+  margin: 0; padding: 10px 12px; max-height: 280px; overflow: auto; border-radius: 8px; background: var(--code-bg);
+  color: var(--code-ink); font: 13px/1.5 var(--mono); white-space: pre;
+}
+.agent-status {
+  display: none; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 8px 12px; border-radius: 10px;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 500;
+}
+.agent-status.on { display: flex; }
+.agent-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.4s infinite; flex: none; }
+.composer {
+  margin: 0 12px 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; font-size: 13px; color: var(--muted);
+}
+
+/* engine */
+.engine {
+  container: engine / inline-size; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 12px;
+  padding: 2px 2px 4px; scrollbar-width: thin;
+}
+.engine-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 4px 2px 0; }
+.engine-head h2 { font-size: 15px; }
+.engine-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.clock {
+  font-size: 13px; padding: 3px 9px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap;
+}
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0;
+}
+.ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ph h3 { font-size: 14px; white-space: nowrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 2px 9px; border-radius: 99px;
+  background: var(--ok-soft); color: var(--ok); white-space: nowrap; min-width: 0; overflow: hidden;
+}
+.chip span { overflow: hidden; text-overflow: ellipsis; }
+.chip svg { width: 13px; height: 13px; }
+.idle { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+/* route rail */
+.rail { position: relative; padding: 12px 12px 10px; flex: none; }
+.rail-track { position: absolute; top: 25px; left: calc(12px + (100% - 24px) / 12); right: calc(12px + (100% - 24px) / 12); height: 2px; background: var(--line); }
+.rail-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ink); transition: width 0.6s cubic-bezier(0.6, 0, 0.2, 1); }
+.rail-token {
+  position: absolute; top: 1px; left: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+  border: 2px solid var(--accent); box-shadow: 0 0 0 6px var(--accent-soft); z-index: 2;
+  transition: left 0.6s cubic-bezier(0.6, 0, 0.2, 1), border-color 0.3s, box-shadow 0.3s;
+}
+.rail-token.fail { border-color: var(--bad); box-shadow: 0 0 0 6px var(--bad-soft); }
+.stations { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.station { display: flex; flex-direction: column; align-items: center; gap: 9px; text-align: center; min-width: 0; }
+.station .dot {
+  position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--panel); border: 1.5px solid var(--line); font: 500 13px var(--mono); color: var(--muted);
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.station .dot svg { width: 14px; height: 14px; }
+.station .label { font-size: 13px; line-height: 1.3; color: var(--muted); padding: 0 2px; }
+.station.done .dot { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.station.active .dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.station.active .label { color: var(--ink); font-weight: 500; }
+.station.fail .dot { background: var(--bad); border-color: var(--bad); color: #fff; }
+.station.fail .label { color: var(--bad); font-weight: 500; }
+.rail-caption { display: none; margin: 10px 0 0; text-align: center; font-size: 13px; font-weight: 500; }
+
+.engine-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+#links, .logcard { display: flex; flex-direction: column; min-height: 0; }
+#links .link-list { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 3px; margin: -3px; }
+@container engine (min-width: 600px) {
+  .engine-grid { flex: 1 1 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(150px, 1fr); }
+  #links, .logcard { overflow: hidden; }
+  .engine-grid .log { max-height: none; flex: 1 1 0; min-height: 0; }
+}
+@container engine (max-width: 520px) {
+  .station .label { display: none; }
+  .rail-caption { display: block; }
+}
+
+/* mandate meters */
+.meter { margin-bottom: 12px; }
+.mh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.mh > span:first-child { white-space: nowrap; }
+.mv { font-feature-settings: "tnum"; color: var(--muted); white-space: nowrap; }
+.mv b { color: var(--ink); font-weight: 600; }
+.mv em { font-style: normal; }
+.bar { display: flex; height: 10px; border-radius: 6px; background: var(--line-2); overflow: hidden; }
+.bar i { display: block; height: 100%; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+.bar .spent { background: var(--ink); }
+.bar .reserved { background: repeating-linear-gradient(-45deg, var(--accent) 0 4px, rgba(255, 79, 0, 0.45) 4px 8px); }
+.bar .incoming { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); border-radius: 0 6px 6px 0; }
+.bar .incoming.over { background: var(--bad-soft); box-shadow: inset 0 0 0 2px var(--bad); }
+.mo { margin-top: 5px; font: 13px var(--mono); color: var(--bad); }
+.mo.quiet { color: var(--accent-ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); padding-top: 2px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 8px; border-radius: 2px; display: inline-block; }
+.legend .spent { background: var(--ink); }
+.legend .reserved { background: repeating-linear-gradient(-45deg, var(--accent) 0 3px, rgba(255, 79, 0, 0.45) 3px 6px); }
+.legend .incoming { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* policy trace */
+.amount { font-size: 14px; font-weight: 500; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.checks li {
+  display: flex; align-items: center; gap: 10px; padding: 2px 6px; border-radius: 8px;
+  font-size: 13.5px; color: var(--muted); transition: background 0.2s, color 0.2s;
+}
+.checks .cl { flex: none; white-space: nowrap; }
+.checks .ci {
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; color: #fff;
+  transition: background 0.2s, border-color 0.2s;
+}
+.checks .ci svg { width: 12px; height: 12px; }
+.checks .ci { flex: none; }
+.checks .cd { flex: 1 1 0; min-width: 0; text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.checks li.pass { color: var(--ink); }
+.checks li.pass .ci { background: var(--ok); border-color: var(--ok); }
+.checks li.fail { color: var(--bad); background: var(--bad-soft); font-weight: 500; }
+.checks li.fail .ci { background: var(--bad); border-color: var(--bad); }
+.checks li.fail .cd { color: var(--bad); }
+.verdict { margin-top: 10px; font-size: 13.5px; font-weight: 500; border-radius: 10px; }
+.verdict:empty { display: none; }
+.verdict.pass { padding: 9px 12px; background: var(--ok-soft); color: var(--ok); }
+.verdict.fail { padding: 10px 12px; background: var(--bad-soft); color: var(--bad); }
+.verdict p { margin: 0; }
+.agent-gets { margin-top: 8px; display: grid; gap: 4px; font-weight: 400; }
+.agent-gets span { font-size: 13px; color: var(--ink-2); }
+.agent-gets code { display: block; max-height: 6.2em; overflow-y: auto; font: 13px/1.5 var(--mono); color: var(--ink); background: var(--panel); border-radius: 8px; padding: 6px 10px; scrollbar-width: thin; }
+
+/* links */
+.link-list { display: grid; gap: 8px; }
+.link {
+  display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13.5px;
+  animation: rise 0.35s ease both; transition: border-color 0.3s, box-shadow 0.3s, opacity 0.3s;
+}
+.link.awaiting_approval { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.link.cancelled, .link.expired { opacity: 0.72; }
+.lr { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; }
+.lr b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lr.sub { color: var(--muted); font-size: 13px; }
+.lr.sub .mono { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la { font-weight: 500; white-space: nowrap; }
+.st { font-size: 13px; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); color: var(--ink-2); white-space: nowrap; }
+.st.awaiting_approval { background: var(--accent-soft); color: var(--accent-ink); }
+.st.paid { background: var(--ok-soft); color: var(--ok); }
+.st.refunded, .st.partially_refunded, .st.refund_requested { background: var(--panel-2); color: var(--ink); }
+.exp { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-ink); white-space: nowrap; }
+.exp svg { width: 13px; height: 13px; }
+.note { font-size: 13px; color: var(--warn); }
+.review {
+  margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px dashed var(--line); display: grid; gap: 8px; justify-items: start;
+  animation: rise 0.35s ease both;
+}
+.rv-h { font-size: 13px; color: var(--muted); }
+.review p { margin: 0; font-size: 14px; }
+
+/* events */
+.logcard { display: flex; flex-direction: column; }
+.log { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 300px; display: grid; gap: 1px; font-size: 13px; scrollbar-width: thin; }
+.log li span { overflow-wrap: anywhere; }
+.log li {
+  display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; padding: 5px 8px; border-radius: 6px; border-left: 2px solid transparent;
+  animation: rise 0.25s ease both; line-height: 1.45;
+}
+.log time { font-family: var(--mono); color: var(--muted); }
+.log li.call span { font-family: var(--mono); color: var(--ink-2); }
+.log li.ok { border-left-color: var(--ok); }
+.log li.ok span { color: var(--ok); font-weight: 500; }
+.log li.bad { border-left-color: var(--bad); background: var(--bad-soft); }
+.log li.bad span { color: var(--bad); font-weight: 500; }
+.log li.warn { border-left-color: var(--warn); }
+.log li.warn span { color: var(--warn); font-weight: 500; }
+.log li.line { border-left-color: var(--accent); }
+.log li.muted span { color: var(--muted); }
+.log li.mono span { font-family: var(--mono); font-size: 13px; word-break: break-word; }
+
+/* ─── phone ─── */
+.phone-col { display: flex; justify-content: center; align-items: flex-start; min-height: 0; }
+.phone {
+  height: 100%; max-height: 840px; aspect-ratio: 39 / 81; max-width: 100%;
+  padding: 9px; border-radius: 50px; background: #0b0b0c;
+  box-shadow: inset 0 0 0 1.5px #34353a, 0 0 0 1px rgba(0, 0, 0, 0.12), 0 40px 70px -40px rgba(0, 0, 0, 0.55);
+}
+[data-theme="dark"] .phone { box-shadow: inset 0 0 0 1.5px #3b3d43, 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 70px -40px #000; }
+.screen {
+  position: relative; height: 100%; border-radius: 41px; overflow: hidden; display: flex; flex-direction: column;
+  background: #c3cfdd; color: var(--ph-ink); font-family: var(--sans); font-size: 14px; isolation: isolate;
+}
+.screen::before {
+  content: ""; position: absolute; inset: 0; background: rgba(10, 12, 16, 0.42); opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 4;
+}
+.screen:has(.sheet.open)::before { opacity: 1; }
+.statusbar {
+  position: relative; flex: none; height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 6px 28px 0 30px;
+  background: #f7f8fa; font-weight: 600; font-size: 15px; font-family: var(--sans);
+}
+.island { position: absolute; left: 50%; top: 10px; width: 96px; height: 28px; margin-left: -48px; border-radius: 20px; background: #0b0b0c; }
+.sys { display: flex; gap: 5px; align-items: center; }
+.sys svg { width: 17px; height: 12px; }
+.line-head {
+  flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 10px; background: #f7f8fa; border-bottom: 1px solid #e1e4e8;
+}
+.line-head .back { width: 18px; height: 18px; color: var(--ph-ink); }
+.oa { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #ff4f00; color: #fff; flex: none; }
+.oa svg { width: 19px; height: 19px; }
+.oa-name { min-width: 0; flex: 1; }
+.oa-name b { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.oa-name b svg { width: 15px; height: 15px; color: #10a85a; }
+.oa-name span { display: block; font-size: 13px; color: var(--ph-muted); line-height: 1.2; }
+.line-head .menu { width: 20px; height: 20px; color: var(--ph-muted); }
+.line {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none;
+}
+.line::-webkit-scrollbar { display: none; }
+.day { align-self: center; padding: 2px 10px; border-radius: 99px; background: rgba(30, 40, 60, 0.22); color: #fff; font-size: 13px; }
+.empty { margin: 30% 0 0; text-align: center; font-size: 13px; color: rgba(16, 17, 20, 0.55); }
+.lm { display: grid; grid-template-columns: 32px fit-content(76%) auto; gap: 6px 8px; align-items: end; }
+.lm.new { animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.lm .av { align-self: start; width: 32px; height: 32px; border-radius: 50%; background: #ff4f00; color: #fff; display: grid; place-items: center; }
+.lm .av svg { width: 17px; height: 17px; }
+.lb { background: #fff; border-radius: 18px; border-top-left-radius: 6px; padding: 10px 13px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06); min-width: 0; }
+.lb.card { padding: 0; }
+.lb.card .lt { padding: 12px 14px 0; }
+.lb.card .lx { padding: 4px 14px 12px; }
+.lt { font-weight: 600; font-size: 14.5px; line-height: 1.4; }
+.lx { font-size: 14px; line-height: 1.5; color: #2c2f36; white-space: pre-line; overflow-wrap: anywhere; }
+.lbtn {
+  display: block; width: 100%; border: 0; border-top: 1px solid var(--ph-line); background: none; padding: 12px 14px;
+  border-radius: 0 0 18px 18px; color: #1f63d6; font-weight: 600; font-size: 14.5px; text-align: center;
+}
+.lbtn.closed { color: #9aa1ab; }
+.lm time { font-size: 13px; color: rgba(16, 17, 20, 0.55); font-family: var(--mono); }
+.ghost {
+  align-self: center; max-width: 88%; text-align: center; font-size: 13px; color: rgba(16, 17, 20, 0.7);
+  border: 1.5px dashed rgba(16, 17, 20, 0.28); border-radius: 12px; padding: 10px 12px; animation: rise 0.4s ease both;
+}
+.line-input { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px 22px; background: #f7f8fa; border-top: 1px solid #e1e4e8; }
+.line-input span { flex: 1; height: 34px; border-radius: 17px; background: #eceef1; display: flex; align-items: center; padding: 0 14px; color: #9aa1ab; font-size: 13px; }
+.line-input svg { width: 20px; height: 20px; color: #9aa1ab; }
+
+/* bottom sheet */
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 90%; z-index: 5; overflow-y: auto; scrollbar-width: none;
+  background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+  transform: translateY(104%); transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet::-webkit-scrollbar { display: none; }
+.sheet.open { transform: none; }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: #d3d7dd; margin: 8px auto 6px; }
+.hp { display: flex; flex-direction: column; gap: 12px; padding: 4px 18px 22px; }
+.hp-top { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ph-muted); }
+.hp-top svg { width: 14px; height: 14px; color: var(--ph-blue); }
+.hp-top em { margin-left: auto; font-style: normal; font-size: 13px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--ph-line); color: var(--ph-muted); }
+.hp-merchant { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.hp-purpose { display: grid; gap: 2px; font-size: 13px; color: var(--ph-muted); }
+.hp-purpose b { font-size: 14.5px; font-weight: 500; color: var(--ph-ink); }
+.hp-items { width: 100%; border-collapse: collapse; font-size: 14px; }
+.hp-items td { padding: 7px 0; border-top: 1px solid var(--ph-line); vertical-align: top; }
+.hp-items td:last-child { text-align: right; white-space: nowrap; padding-left: 10px; }
+.hp-items tr.tot td { font-weight: 600; font-size: 16px; border-top: 1.5px solid var(--ph-ink); }
+.hp-exp {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500;
+  padding: 4px 10px; border-radius: 99px; background: #fff3e8; color: #b54708;
+}
+.hp-exp.c { align-self: center; }
+.hp-exp svg { width: 14px; height: 14px; }
+.hp-label { font-size: 13px; font-weight: 600; color: var(--ph-muted); }
+.hp-label.c { text-align: center; margin: 0; font-weight: 500; }
+.methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.method {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid #d5dae1;
+  border-radius: 14px; background: #fff; font-size: 13.5px; font-weight: 500; text-align: left; color: var(--ph-ink); line-height: 1.3;
+  transition: border-color 0.2s, background 0.2s, transform 0.12s;
+}
+.method:hover { border-color: var(--ph-blue); }
+.method .mi { display: grid; color: var(--ph-blue); }
+.method .mi svg { width: 24px; height: 24px; }
+.hp-note { display: flex; gap: 8px; margin: 2px 0 0; padding: 10px 12px; border-radius: 12px; background: #f2f4f7; font-size: 13px; line-height: 1.5; color: #475467; }
+.hp-note svg { width: 16px; height: 16px; color: #10a85a; margin-top: 1px; }
+.hp-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fef3f2; color: #b42318; font-size: 13.5px; line-height: 1.5; font-weight: 500; }
+.hp-state { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 16px; border-radius: 12px; background: #f2f4f7; font-weight: 600; color: var(--ph-muted); }
+.hp-state.ok { color: #067647; }
+.hp-state svg { width: 18px; height: 18px; }
+.pp-band { align-self: center; padding: 6px 18px; border-radius: 8px; background: #1b3a6b; color: #fff; font-weight: 600; font-size: 14px; letter-spacing: 0.02em; }
+.qr { width: 196px; align-self: center; padding: 10px; border: 1px solid var(--ph-line); border-radius: 16px; background: #fff; }
+.qr svg { width: 100%; height: auto; display: block; }
+.qr-amt { text-align: center; font-size: 24px; font-weight: 500; }
+.qr-amt.left { text-align: left; margin-top: -6px; }
+.screen .btn.primary.wide {
+  width: 100%; height: 50px; border-radius: 14px; border: 0; background: var(--ph-blue); color: #fff; font-size: 15px; font-weight: 600; margin-top: 4px;
+}
+.screen .btn.primary.wide svg { width: 22px; height: 22px; }
+.bankapp { min-height: calc(100% - 19px); display: flex; flex-direction: column; gap: 12px; padding: 0 18px 22px; }
+.ba-top { margin: 0 -18px; padding: 12px 18px; display: flex; align-items: center; gap: 8px; background: #0f6b4f; color: #fff; font-size: 14px; font-weight: 600; }
+.ba-top svg { width: 18px; height: 18px; }
+.bankapp.tm .ba-top { background: #f06a00; }
+.ba-title { margin-top: 8px; font-size: 15px; font-weight: 600; color: #344054; }
+.ba-amt { font-size: 32px; font-weight: 500; letter-spacing: -0.02em; }
+.ba-amt.small { font-size: 14px; font-family: var(--sans); color: var(--ph-muted); }
+.bankapp dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; padding: 12px 0; border-top: 1px solid var(--ph-line); border-bottom: 1px solid var(--ph-line); font-size: 14px; }
+.bankapp dt { color: var(--ph-muted); }
+.bankapp dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.bankapp dd.mono { font-size: 13px; }
+.bankapp .btn.primary.wide { margin-top: auto; background: #0f6b4f; }
+.bankapp.tm .btn.primary.wide { background: #f06a00; }
+.bankapp.scanning .btn svg { animation: scan 0.8s ease-in-out infinite; }
+.pin-label { text-align: center; font-size: 13px; color: var(--ph-muted); margin-top: 6px; }
+.pin { display: flex; justify-content: center; gap: 14px; }
+.pin i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f06a00; transition: background 0.15s; }
+.pin i.on { background: #f06a00; }
+.otp-sent { margin: -4px 0 0; font-size: 13.5px; color: var(--ph-muted); }
+.otp { display: flex; justify-content: center; gap: 8px; }
+.otp i {
+  width: 40px; height: 50px; display: grid; place-items: center; border: 1.5px solid #d0d5dd; border-radius: 10px;
+  font: 500 20px var(--mono); font-style: normal;
+}
+.otp i:not(:empty) { border-color: var(--ph-ink); }
+.field { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 12px; }
+.field span { font-size: 13px; color: var(--ph-muted); }
+.field em { font-style: normal; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: #eef3ff; color: var(--ph-blue); }
+.field b { font-size: 16px; font-weight: 500; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.result { min-height: calc(100% - 19px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 30px 20px 60px; text-align: center; }
+.result p { margin: 0; }
+.spin { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #e4e7ec; border-top-color: var(--ph-blue); animation: spin 0.8s linear infinite; }
+.big { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: #12a865; color: #fff; animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.big svg { width: 38px; height: 38px; }
+.rt { font-size: 19px; font-weight: 600; margin-top: 8px !important; }
+.ra { font-size: 22px; font-weight: 500; }
+.rb { font-size: 13.5px; color: var(--ph-muted); }
+
+/* tap hint */
+.hint { position: relative; z-index: 1; animation: hint 1.3s ease-out infinite; }
+.hint::after {
+  content: attr(data-tap); position: absolute; top: -12px; right: 10px; padding: 3px 9px; border-radius: 99px;
+  background: #ff4f00; color: #fff; font: 600 13px/1.2 var(--sans); box-shadow: 0 6px 14px -6px rgba(255, 79, 0, 0.8); pointer-events: none;
+}
+.pressed { transform: scale(0.97); filter: brightness(0.94); }
+.method.pressed { border-color: var(--ph-blue); background: #f2f6ff; }
+
+/* time jump */
+.timejump {
+  position: fixed; left: 50%; top: 50%; z-index: 60; display: flex; align-items: center; gap: 16px; padding: 18px 26px;
+  border-radius: 20px; background: var(--ink); color: var(--panel); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%) scale(0.94); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+}
+.timejump.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.timejump svg { width: 36px; height: 36px; color: var(--accent); }
+.timejump.on .hand { animation: spin 0.6s linear infinite; transform-origin: 18px 18px; }
+.timejump b { display: block; font: 500 30px/1.1 var(--mono); }
+.timejump span { font-size: 14px; opacity: 0.75; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 79, 0, 0.5); } 100% { box-shadow: 0 0 0 8px rgba(255, 79, 0, 0); } }
+@keyframes hint { 0% { box-shadow: 0 0 0 0 rgba(255, 79, 0, 0.55); } 75%, 100% { box-shadow: 0 0 0 12px rgba(255, 79, 0, 0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes scan { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: 0.7; } }
+
+/* ─── responsive ─── */
+@media (max-width: 1380px) {
+  .stage { grid-template-columns: 310px minmax(0, 1fr) minmax(290px, 350px); }
+  .tagline { display: none; }
+}
+@media (max-width: 1180px) {
+  .app { height: auto; min-height: 100dvh; grid-template-rows: none; }
+  .narration { position: sticky; top: 8px; }
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(300px, 370px); grid-template-areas: "engine engine" "agent phone"; }
+  .engine { grid-area: engine; overflow: visible; }
+  .engine-grid { flex: none; }
+  .engine-grid .log { max-height: 260px; }
+  .agent-pane { grid-area: agent; height: clamp(480px, calc(100dvh - var(--sticky, 160px) - 24px), 780px); }
+  .phone-col { grid-area: phone; }
+  .phone { height: clamp(560px, calc(100dvh - var(--sticky, 160px) - 24px), 780px); }
+  .log { max-height: 260px; }
+  .stage * { scroll-margin-top: var(--sticky, 160px); scroll-margin-bottom: 16px; }
+}
+@media (max-width: 760px) {
+  .app { padding: 10px 12px 24px; gap: 10px; }
+  .top { flex-wrap: wrap; row-gap: 10px; }
+  .brand { flex: 1; }
+  .prefs { width: 100%; justify-content: space-between; }
+  .scenes { flex-wrap: wrap; }
+  .tabs { flex-basis: 100%; }
+  .scenes .tools { width: 100%; justify-content: space-between; }
+  .narration { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 12px 12px 16px; top: 6px; }
+  .narration::before { top: 12px; bottom: 12px; }
+  .n-meta { grid-row: 2; flex-direction: row; align-items: center; gap: 10px; }
+  .n-text { grid-column: 1 / -1; }
+  .n-text h2 { font-size: 16.5px; }
+  .n-text p { font-size: 14px; line-height: 1.55; min-height: 0; }
+  .transport { grid-row: 2; grid-column: 2; }
+  .transport .btn { height: 34px; padding: 0 11px; }
+  #play { min-width: 0; }
+  .after { display: flex; margin: 6px 0 0; }
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "agent" "engine" "phone"; gap: 14px; }
+  .agent-pane { height: clamp(440px, calc(100dvh - var(--sticky, 180px) - 20px), 620px); }
+  .phone-col { justify-content: center; }
+  .phone { height: clamp(520px, calc(100dvh - var(--sticky, 180px) - 20px), 760px); }
+  .card { padding: 12px 13px; }
+  .rail { padding: 16px 8px 12px; }
+  .rail-track { left: calc(8px + (100% - 16px) / 12); right: calc(8px + (100% - 16px) / 12); }
+}
+@media (max-width: 420px) {
+  .dots { display: none; }
+  .tagline { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      <div>
+        <div class="name">Agent Links<span>+</span></div>
+        <div class="by">Omise · Thailand</div>
+      </div>
+      <span class="badge" id="concept"></span>
+    </div>
+    <p class="tagline" id="tagline"></p>
+    <div class="prefs">
+      <div class="seg solo" id="ui-lang" role="group" aria-label="Language"><button data-v="ja">日本語</button><button data-v="en">English</button></div>
+      <div class="seg"><span id="phone-lang-label"></span><div class="seg-inner" id="phone-lang" role="group"><button data-v="th">ไทย</button><button data-v="en">EN</button><button data-v="ja">JA</button></div></div>
+      <button class="icon-btn" id="theme"></button>
+    </div>
+  </header>
+
+  <nav class="scenes">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="tools">
+      <div class="seg"><span id="speed-label"></span><div class="seg-inner" id="speed" role="group"><button data-v="1">1×</button><button data-v="2">2×</button></div></div>
+      <button class="icon-btn" id="restart"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 105-5H5.5M5.5 3L7.5 1M5.5 3l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </nav>
+
+  <section class="narration" id="narration" aria-live="polite">
+    <div class="n-meta"><span id="step-count"></span><div class="dots" id="dots"></div></div>
+    <div class="n-text"><h2 id="step-title"></h2><p id="step-body"></p></div>
+    <div class="transport"><button class="btn primary" id="play"></button><button class="btn" id="next"></button></div>
+  </section>
+
+  <main class="stage">
+    <section class="pane agent-pane" id="agent-pane">
+      <header class="pane-head">
+        <span class="avatar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.6 4.9L14.5 8l-4.9 1.6L8 14.5l-1.6-4.9L1.5 8l4.9-1.6z" fill="currentColor"/></svg></span>
+        <div><h2 id="agent-title"></h2><p id="agent-sub"></p></div>
+      </header>
+      <div class="holds" id="holds"></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="agent-status" id="agent-status"><i></i><span></span></div>
+      <div class="composer" id="agent-foot"></div>
+    </section>
+
+    <section class="pane engine" id="engine-pane">
+      <header class="engine-head">
+        <div><h2 id="engine-title"></h2><p id="engine-sub"></p></div>
+        <span class="clock mono" id="eng-clock"></span>
+      </header>
+      <div class="card rail" id="rail"></div>
+      <div class="engine-grid">
+        <div class="card" id="mandate"></div>
+        <div class="card" id="policy"></div>
+        <div class="card" id="links"></div>
+        <div class="card logcard"><div class="ph"><h3 id="log-title"></h3></div><ol class="log" id="log"></ol></div>
+      </div>
+    </section>
+
+    <section class="phone-col" id="phone-col">
+      <div class="phone" id="phone">
+        <div class="screen">
+          <div class="statusbar">
+            <span id="ph-time" class="ph-time">--:--</span>
+            <span class="island"></span>
+            <span class="sys">
+              <svg viewBox="0 0 17 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="9" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="13.5" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 12" aria-hidden="true" style="width:24px"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="15" height="8" rx="1.6" fill="currentColor"/><rect x="21.5" y="4" width="1.8" height="4" rx=".8" fill="currentColor" opacity=".45"/></svg>
+            </span>
+          </div>
+          <div class="line-head">
+            <svg class="back" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="oa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+            <div class="oa-name"><b>Omise Agent Links+ <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l1.8 1.3 2.2-.1.7 2.1 1.8 1.3-.7 2.1.7 2.1-1.8 1.3-.7 2.1-2.2-.1L8 14.8l-1.8-1.3-2.2.1-.7-2.1-1.8-1.3.7-2.1-.7-2.1 1.8-1.3.7-2.1 2.2.1z" fill="currentColor"/><path d="M5.6 8.1l1.6 1.6 3.2-3.3" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></b><span id="oa-sub"></span></div>
+            <svg class="menu" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="line" id="line"></div>
+          <div class="line-input">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>Aa</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 8a4.5 4.5 0 009 0M8 12.5V14.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="sheet" id="sheet" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="timejump" id="timejump" aria-live="polite">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="2.4"/><path class="hand" d="M18 18V8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="2" fill="currentColor"/></svg>
+    <div><b></b><span></span></div>
+  </div>
+</div>
+<script>
+"use strict";(()=>{var rt=Object.defineProperty;var ot=(e,t,n)=>t in e?rt(e,t,{enumerable:!0,configurable:!0,writable:!0,value:n}):e[t]=n;var m=(e,t,n)=>ot(e,typeof t!="symbol"?t+"":t,n);var ye=class{constructor(t){m(this,"bytes",t)}toString(t="hex"){if(t==="hex")return[...this.bytes].map(a=>a.toString(16).padStart(2,"0")).join("");let n="";for(let a of this.bytes)n+=String.fromCharCode(a);return btoa(n).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}};function ve(e){let t=new Uint8Array(e);return globalThis.crypto.getRandomValues(t),new ye(t)}var ct=new Uint32Array([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]);function lt(e){let t=new TextEncoder().encode(e),n=t.length*8,a=new Uint8Array(t.length+9+63>>6<<6);a.set(t),a[t.length]=128;let s=new DataView(a.buffer);s.setUint32(a.length-4,n>>>0),s.setUint32(a.length-8,Math.floor(n/2**32));let i=new Uint32Array([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]),r=new Uint32Array(64),o=(c,h)=>c>>>h|c<<32-h;for(let c=0;c<a.length;c+=64){for(let k=0;k<16;k++)r[k]=s.getUint32(c+k*4);for(let k=16;k<64;k++){let ee=o(r[k-15],7)^o(r[k-15],18)^r[k-15]>>>3,fe=o(r[k-2],17)^o(r[k-2],19)^r[k-2]>>>10;r[k]=r[k-16]+ee+r[k-7]+fe>>>0}let[h,p,y,P,w,L,$,Y]=i;for(let k=0;k<64;k++){let ee=Y+(o(w,6)^o(w,11)^o(w,25))+(w&L^~w&$)+ct[k]+r[k]>>>0,fe=(o(h,2)^o(h,13)^o(h,22))+(h&p^h&y^p&y)>>>0;Y=$,$=L,L=w,w=P+ee>>>0,P=y,y=p,p=h,h=ee+fe>>>0}i[0]+=h,i[1]+=p,i[2]+=y,i[3]+=P,i[4]+=w,i[5]+=L,i[6]+=$,i[7]+=Y}return[...i].map(c=>c.toString(16).padStart(8,"0")).join("")}function Ue(e){if(e!=="sha256")throw new Error(`crypto-shim: unsupported hash ${e}`);let t="";return{update(n){return t+=n,this},digest(n){if(n!=="hex")throw new Error("crypto-shim: only hex digests");return lt(t)}}}function C(e){return`${e}_${ve(10).toString("hex")}`}function we(e){return`${e}_${ve(24).toString("base64url")}`}function G(e){return Ue("sha256").update(e).digest("hex")}var dt={THB:"฿"};function T(e,t){let a=(e/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});return`${dt[t]??`${t} `}${a}`}var te=420;function Oe(e){let t=new Date(e.getTime()+te*6e4),n=Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate());return new Date(n-te*6e4)}function De(e){let t=new Date(e.getTime()+te*6e4),n=Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),1);return new Date(n-te*6e4)}var f=class extends Error{constructor(n,a,s,i){super(s);m(this,"status",n);m(this,"code",a);m(this,"details",i);this.name="AgentLinksError"}};function ut(e,t=new Date){return Math.max(1,Math.round((new Date(e).getTime()-t.getTime())/6e4))}function ht(e){return e.items.map(t=>`${t.name} × ${t.quantity}`).join(", ")}function je(e,t=new Date){let n=e.purchase,a=T(n.amount,n.currency),s=e.user.locale,i=ut(n.link.expiresAt,t),r=ht(n),o=`${a} · ${n.merchantName}`,c=[...n.refunds??[]].reverse().find(y=>y.refundId),h=T(c?.amount??n.refundedAmount??0,n.currency),p={approval_requested:{th:{title:`${n.agentName} ขออนุมัติการสั่งซื้อ`,body:`ร้านค้า: ${n.merchantName}
+${r}
+ยอดรวม: ${a}
+ลิงก์หมดอายุใน ${i} นาที`,action:{label:"ตรวจสอบและชำระเงิน",url:n.link.url}},en:{title:`${n.agentName} wants to make a purchase`,body:`Merchant: ${n.merchantName}
+${r}
+Total: ${a}
+Link expires in ${i} min`,action:{label:"Review & pay",url:n.link.url}},ja:{title:`${n.agentName} から購入の承認依頼`,body:`加盟店: ${n.merchantName}
+${r}
+合計: ${a}
+リンクの有効期限: ${i}分`,action:{label:"確認して支払う",url:n.link.url}}},paid:{th:{title:"ชำระเงินสำเร็จ",body:`ชำระ ${a} ให้ ${n.merchantName} แล้ว (${n.id})`},en:{title:"Payment complete",body:`Paid ${a} to ${n.merchantName} (${n.id})`},ja:{title:"支払い完了",body:`${n.merchantName} へ ${a} を支払いました（${n.id}）`}},expired:{th:{title:"คำขอซื้อหมดอายุแล้ว",body:`คำขอซื้อจาก ${n.merchantName} (${a}) หมดอายุแล้ว ไม่มีการชำระเงิน`},en:{title:"Purchase request expired",body:`The request to buy from ${n.merchantName} (${a}) expired. No payment was made.`},ja:{title:"購入リクエストの期限切れ",body:`${n.merchantName}（${a}）の購入リクエストは期限切れになりました。支払いは発生していません。`}},cancelled:{th:{title:"คำขอซื้อถูกยกเลิก",body:`คำขอซื้อจาก ${n.merchantName} (${a}) ถูกยกเลิกแล้ว ไม่ต้องชำระเงิน`},en:{title:"Purchase request cancelled",body:`The request to buy from ${n.merchantName} (${a}) was cancelled. No need to pay.`},ja:{title:"購入リクエストの取り消し",body:`${n.merchantName}（${a}）の購入リクエストは取り消されました。支払いは不要です。`}},late_payment_refunded:{th:{title:"คืนเงินอัตโนมัติ",body:`เราได้รับการชำระเงินหลังจากคำขอซื้อ ${n.id} ถูกปิดแล้ว จึงคืนเงินให้อัตโนมัติ`},en:{title:"Automatic refund",body:`A payment arrived after request ${n.id} had closed, so it was refunded automatically.`},ja:{title:"自動返金",body:`締め切り後のリクエスト ${n.id} に支払いがあったため、自動で返金しました。`}},refunded:{th:{title:"คืนเงินแล้ว",body:`${n.merchantName} คืนเงิน ${h} ให้คุณแล้ว (${n.id})`},en:{title:"Refund issued",body:`${n.merchantName} refunded ${h} to you (${n.id})`},ja:{title:"返金されました",body:`${n.merchantName} から ${h} が返金されました（${n.id}）`}}};return{...p[e.kind][s]??p[e.kind].en,short:o}}var pt=new Set(["paid","refund_requested","partially_refunded","refunded"]);function ke(e,t,n){let a=0,s=0;for(let i of e)i.status==="awaiting_approval"?new Date(i.link.expiresAt).getTime()>t.getTime()&&(!n||new Date(i.createdAt)>=n)&&(s+=i.amount):pt.has(i.status)&&i.payment&&(!n||new Date(i.payment.paidAt)>=n)&&(a+=Math.max(0,i.payment.amount-i.refundedAmount));return{spent:a,reserved:s}}function be(e,t){if(e!==void 0)return{limit:e,spent:t.spent,reserved:t.reserved,remaining:Math.max(0,e-t.spent-t.reserved)}}function Pe(e,t,n){let a=t.filter(s=>s.status==="awaiting_approval"&&new Date(s.link.expiresAt).getTime()>n.getTime()).length;return{currency:e.currency,perPurchase:e.limits.perPurchase,daily:be(e.limits.daily,ke(t,n,Oe(n))),monthly:be(e.limits.monthly,ke(t,n,De(n))),lifetime:be(e.limits.lifetime,ke(t,n)),pendingRequests:a,maxPendingRequests:e.maxPendingRequests}}function ne(e){let{mandate:t,merchant:n,amount:a,currency:s,purchases:i,now:r}=e,o=Pe(t,i,r),c=[],h=y=>T(y,t.currency);t.status==="revoked"&&c.push({code:"mandate_revoked",message:"The user has revoked this mandate."}),t.expiresAt&&new Date(t.expiresAt).getTime()<=r.getTime()&&c.push({code:"mandate_expired",message:`The mandate expired at ${t.expiresAt}.`}),s!==t.currency&&c.push({code:"currency_mismatch",message:`The mandate is in ${t.currency}; this purchase is in ${s}.`}),(!Number.isInteger(a)||a<=0)&&c.push({code:"amount_invalid",message:"The amount must be a positive integer in the smallest currency unit."}),n.verified||c.push({code:"merchant_not_verified",message:`${n.name} has not been verified by Omise, so agents cannot pay it.`}),t.merchants.mode==="allowlist"&&!(t.merchants.merchantIds??[]).includes(n.id)&&c.push({code:"merchant_not_allowed",message:`${n.name} is not on this mandate's merchant allowlist.`}),(t.merchants.blockedCategories??[]).includes(n.category)&&c.push({code:"merchant_category_blocked",message:`The user has blocked purchases in the "${n.category}" category.`}),a>t.limits.perPurchase&&c.push({code:"per_purchase_limit",message:`${h(a)} exceeds the per-purchase limit of ${h(t.limits.perPurchase)}.`});let p=[["daily_limit","daily",o.daily],["monthly_limit","monthly",o.monthly],["lifetime_limit","lifetime",o.lifetime]];for(let[y,P,w]of p)w&&a>w.remaining&&c.push({code:y,message:`${h(a)} exceeds the remaining ${P} budget of ${h(w.remaining)} (limit ${h(w.limit)}, spent ${h(w.spent)}, awaiting approval ${h(w.reserved)}).`});return o.pendingRequests>=t.maxPendingRequests&&c.push({code:"too_many_pending",message:`${o.pendingRequests} purchase request(s) are already waiting for the user's approval (maximum ${t.maxPendingRequests}). Wait for them to be paid, cancelled or expire.`}),{allowed:c.length===0,violations:c,budget:o}}var ae=class{constructor(t){m(this,"options",t);m(this,"kind","simulated");m(this,"links",new Map);m(this,"charges",new Map);m(this,"listeners",[])}onCharge(t){this.listeners.push(t)}getLink(t){return this.links.get(t)}async createLink(t){let n=C("link_sim"),a=`${this.options.baseUrl.replace(/\/$/,"")}/simulate/pay/${n}`,{merchant:s,...i}=t;return this.links.set(n,{id:n,url:a,input:{...i,merchantName:s.name,merchantId:s.id},disabled:!1,charges:[],refunds:[]}),{provider:this.kind,id:n,url:a,providerEnforcesExpiry:!1}}async simulatePayment(t,n={}){let a=this.links.get(t);if(!a)throw new Error("Unknown payment link");if(a.disabled)throw new Error("This payment link has been disabled");if(a.charges.some(o=>o.status==="successful"))throw new Error("This payment link has already been paid");let s=(this.options.now??(()=>new Date))(),i=n.outcome??"successful",r={id:C("chrg_sim"),linkId:t,amount:a.input.amount,currency:a.input.currency,status:i,paidAt:i==="successful"?s.toISOString():void 0,method:n.method??"promptpay"};a.charges.push(r),this.charges.set(r.id,r);for(let o of this.listeners)await o({...r});return{...r}}async listLinkCharges(t){return(this.links.get(t)?.charges??[]).map(n=>({...n}))}async retrieveCharge(t){let n=this.charges.get(t);if(!n)throw new Error(`Charge ${t} not found`);return{...n}}async disableLink(t){let n=this.links.get(t);return!n||this.options.supportsDisable===!1?!1:(n.disabled=!0,!0)}async refund(t,n){let a=this.charges.get(t);if(!a||a.status!=="successful")throw new Error(`Charge ${t} cannot be refunded`);let s=a.linkId?this.links.get(a.linkId):void 0;if((s?.refunds??[]).reduce((o,c)=>o+c.amount,0)+n>a.amount)throw new Error("Refund exceeds the charge amount");let r={id:C("rfnd_sim"),amount:n};return s?.refunds.push(r),{...r}}};var se=class{constructor(){m(this,"providers",new Map)}register(t){return this.providers.set(t.kind,t),this}get(t){let n=this.providers.get(t);if(!n)throw new Error(`Payment link provider "${t}" is not configured`);return n}has(t){return this.providers.has(t)}kinds(){return[...this.providers.keys()]}};var ie=class{constructor(t){m(this,"products");this.products=new Map(t.map(n=>[n.sku,n]))}async search(t,n=20){let a=t?.trim().toLowerCase(),s=[...this.products.values()];return(a?s.filter(r=>[r.sku,r.name,r.description??"",r.category??""].some(o=>o.toLowerCase().includes(a))):s).slice(0,n)}async getBySku(t){return this.products.get(t)??null}};var mt=[{id:"mch_demo_ratchada_roasters",name:"Ratchada Roasters (demo)",description:"Specialty coffee roasted in Bangkok",category:"food_and_beverage",verified:!0,paymentMethods:["promptpay","truemoney","mobile_banking","card"],products:[{sku:"RR-ARABICA-250",name:"Chiang Rai Arabica beans 250 g",price:39e3,category:"coffee"},{sku:"RR-DRIP-10",name:"Drip bag coffee × 10",price:29e3,category:"coffee"},{sku:"RR-COLDBREW-6",name:"Cold brew bottles × 6",price:54e3,category:"coffee"}]},{id:"mch_demo_sukhumvit_stationery",name:"Sukhumvit Stationery (demo)",description:"Office supplies with same-day delivery in Bangkok",category:"office_supplies",verified:!0,paymentMethods:["promptpay","mobile_banking","card","installment"],products:[{sku:"SS-A4-500",name:"A4 copy paper, 500 sheets",price:14500,category:"paper"},{sku:"SS-INK-BK",name:"Black ink cartridge",price:89e3,category:"printing"},{sku:"SS-USBC-HUB",name:"USB-C hub, 7-in-1",price:129e3,category:"accessories"}]},{id:"mch_demo_andaman_day_trips",name:"Andaman Day Trips (demo)",description:"Island day trips from Phuket and Krabi",category:"travel",verified:!0,paymentMethods:["promptpay","truemoney","card"],products:[{sku:"AD-ISLAND-ADULT",name:"Island day trip, adult ticket",price:24e4,category:"tour"},{sku:"AD-SNORKEL",name:"Snorkel gear rental",price:35e3,category:"rental"}]},{id:"mch_demo_unverified_gadgets",name:"Unverified Gadget Hub (demo)",description:"Has not passed Omise merchant review",category:"electronics",verified:!1,paymentMethods:["card"],products:[{sku:"UG-EARBUDS",name:"Wireless earbuds",price:99e3,category:"audio"}]}];async function He(e,t){let n=[];for(let a of mt)n.push(await e.registerMerchant({id:a.id,name:a.name,description:a.description,category:a.category,verified:a.verified,paymentMethods:[...a.paymentMethods],linkProvider:t,agentRefundWindowDays:14},new ie(a.products.map(s=>({...s,currency:"THB",inStock:!0})))));return n}async function We(e,t={}){let{user:n,userToken:a}=await e.createUser({displayName:"Demo User",locale:"th",lineUserId:t.lineUserId}),{mandate:s,agentToken:i}=await e.createMandate(n.id,{agentName:"Claude",description:"Everyday purchases from verified Thai merchants",limits:{perPurchase:3e5,daily:5e5,monthly:2e6},merchants:{mode:"any_verified",blockedCategories:["gambling"]},maxPendingRequests:3,linkTtlSeconds:900,shareLinkWithAgent:!0},{agentToken:t.agentToken});return{user:n,userToken:a,mandate:s,agentToken:i}}function Ke(e){return{object:"mandate",id:e.id,user_id:e.userId,agent_name:e.agentName,description:e.description??null,currency:e.currency,limits:{per_purchase:e.limits.perPurchase,daily:e.limits.daily??null,monthly:e.limits.monthly??null,lifetime:e.limits.lifetime??null},merchants:{mode:e.merchants.mode,merchant_ids:e.merchants.merchantIds??[],blocked_categories:e.merchants.blockedCategories??[]},approval:{mode:e.approval.mode},max_pending_requests:e.maxPendingRequests,link_ttl_seconds:e.linkTtlSeconds,share_link_with_agent:e.shareLinkWithAgent,status:e.status,expires_at:e.expiresAt??null,created_at:e.createdAt,revoked_at:e.revokedAt??null}}function $e(e,t){return e?{...e,remaining_display:T(e.remaining,t)}:null}function _e(e){return{currency:e.currency,per_purchase:e.perPurchase,per_purchase_display:T(e.perPurchase,e.currency),daily:$e(e.daily,e.currency),monthly:$e(e.monthly,e.currency),lifetime:$e(e.lifetime,e.currency),pending_requests:e.pendingRequests,max_pending_requests:e.maxPendingRequests}}function Ve(e,t={}){return{object:"merchant",id:e.id,name:e.name,description:e.description??null,category:e.category,country:e.country,verified:e.verified,verified_at:e.verifiedAt??null,website:e.website??null,support_email:e.supportEmail??null,payment_methods:e.paymentMethods,agent_refund_window_days:e.agentRefundWindowDays,...t.admin?{link_provider:e.linkProvider,links_plus_template_id:e.linksPlusTemplateId??null,created_at:e.createdAt}:{}}}function ze(e){return{sku:e.sku,name:e.name,description:e.description??null,price:e.price,price_display:T(e.price,e.currency),currency:e.currency,category:e.category??null,in_stock:e.inStock}}function gt(e,t){switch(e.status){case"awaiting_approval":return`Waiting for the user to approve by paying the single-use Omise link sent via ${t}. Never ask the user for card or bank details. Check again with get_purchase_status.`;case"paid":return"Paid. Share the receipt with the user. The merchant now fulfils the order.";case"expired":return"The link expired before the user paid; no money moved. Ask the user before requesting again.";case"cancelled":return e.latePayments.length?"Cancelled. A payment arrived after cancellation and was refunded automatically.":"Cancelled; no money moved.";case"refund_requested":return"Refund request sent to the merchant for review. Check again later.";case"partially_refunded":return"Partially refunded.";case"refunded":return"Fully refunded."}}function W(e,t){let n=a=>T(a,e.currency);return{object:"purchase",id:e.id,status:e.status,mandate_id:e.mandateId,merchant:{id:e.merchantId,name:e.merchantName},agent_name:e.agentName,purpose:e.purpose,items:e.items.map(a=>({sku:a.sku,name:a.name,unit_price:a.unitPrice,quantity:a.quantity,amount:a.amount})),amount:e.amount,amount_display:n(e.amount),currency:e.currency,approval:{method:"payment_link",channel:t.notificationChannel,link_url:t.includeLinkUrl&&e.status==="awaiting_approval"?e.link.url:null,expires_at:e.link.expiresAt},receipt:e.payment?{charge_id:e.payment.chargeId,paid_at:e.payment.paidAt,amount:e.payment.amount,amount_display:n(e.payment.amount),method:e.payment.method??null}:null,refunded_amount:e.refundedAmount,refunds:e.refunds.map(a=>({requested_at:a.requestedAt,requested_by:a.requestedBy,reason:a.reason,amount:a.amount,refund_id:a.refundId??null,refunded_at:a.refundedAt??null})),late_payments:e.latePayments.map(a=>({charge_id:a.chargeId,amount:a.amount,received_at:a.receivedAt,auto_refunded:!!a.refundId})),next_step:gt(e,t.notificationChannel),created_at:e.createdAt,updated_at:e.updatedAt,...t.includeEvents?{events:e.events}:{}}}var re=class{constructor(){m(this,"tails",new Map)}async run(t,n){let a=this.tails.get(t)??Promise.resolve(),s,i=new Promise(o=>s=o),r=a.then(()=>i);this.tails.set(t,r),await a;try{return await n()}finally{s(),this.tails.get(t)===r&&this.tails.delete(t)}}};var oe=99,Fe=20,ft=900,Ye=120,Ge=1440*60,ce=class{constructor(t){m(this,"store");m(this,"providers");m(this,"notifier");m(this,"catalogs",new Map);m(this,"locks",new re);m(this,"clock");m(this,"minimumAmount");m(this,"latePaymentWatchMs");m(this,"publicBaseUrl");m(this,"log");this.store=t.store,this.providers=t.providers,this.notifier=t.notifier,this.clock=t.clock??(()=>new Date),this.minimumAmount=t.minimumAmount??2e3,this.latePaymentWatchMs=(t.latePaymentWatchDays??7)*864e5,this.publicBaseUrl=t.publicBaseUrl.replace(/\/$/,""),this.log=t.log??(n=>console.log(`[agent-links] ${n}`))}get notificationChannel(){return this.notifier.channel}nowIso(){return this.clock().toISOString()}async createUser(t){if(!t.displayName?.trim())throw new f(400,"invalid_request","displayName is required");if(t.locale&&!["th","en","ja"].includes(t.locale))throw new f(400,"invalid_request","locale must be th, en or ja");let n={id:C("usr"),displayName:t.displayName.trim(),email:t.email,lineUserId:t.lineUserId,locale:t.locale??"th",createdAt:this.nowIso()},a=we("ulk");return await this.store.saveUser(n,G(a)),{user:n,userToken:a}}async authenticateUser(t){return this.store.findUserByTokenHash(G(t))}async createMandate(t,n,a={}){if(!await this.store.getUser(t))throw new f(404,"not_found","User not found");if(!n.agentName?.trim())throw new f(400,"invalid_request","agentName is required");let i=n.limits,r=P=>Number.isInteger(P)&&P>0;if(!i||!r(i.perPurchase))throw new f(400,"invalid_request","limits.perPurchase must be a positive integer (satang)");for(let P of["daily","monthly","lifetime"])if(i[P]!==void 0&&!r(i[P]))throw new f(400,"invalid_request",`limits.${P} must be a positive integer (satang)`);let o=n.merchants??{mode:"any_verified"};if(!["any_verified","allowlist"].includes(o.mode))throw new f(400,"invalid_request","merchants.mode must be any_verified or allowlist");if(o.mode==="allowlist"&&!o.merchantIds?.length)throw new f(400,"invalid_request","An allowlist mandate needs at least one merchant ID");let c=n.linkTtlSeconds??ft;if(!Number.isInteger(c)||c<Ye||c>Ge)throw new f(400,"invalid_request",`linkTtlSeconds must be between ${Ye} and ${Ge}`);let h=n.maxPendingRequests??3;if(!Number.isInteger(h)||h<1||h>10)throw new f(400,"invalid_request","maxPendingRequests must be between 1 and 10");if(n.expiresAt&&Number.isNaN(Date.parse(n.expiresAt)))throw new f(400,"invalid_request","expiresAt must be an ISO 8601 timestamp");let p={id:C("mdt"),userId:t,agentName:n.agentName.trim(),description:n.description,currency:"THB",limits:{...i},merchants:{...o},approval:{mode:"always"},maxPendingRequests:h,linkTtlSeconds:c,shareLinkWithAgent:n.shareLinkWithAgent??!0,status:"active",expiresAt:n.expiresAt,createdAt:this.nowIso()},y=a.agentToken??we("alk");return await this.store.saveMandate(p,G(y)),{mandate:p,agentToken:y}}async authenticateAgent(t){return this.store.findMandateByAgentTokenHash(G(t))}async listMandates(t){return this.store.listMandatesByUser(t)}async revokeMandate(t,n){return this.locks.run(`mandate:${n}`,async()=>{let a=await this.store.getMandate(n);if(!a||a.userId!==t)throw new f(404,"not_found","Mandate not found");if(a.status==="revoked")return a;a.status="revoked",a.revokedAt=this.nowIso(),await this.store.saveMandate(a);for(let s of await this.store.listPurchasesByMandate(n))s.status==="awaiting_approval"&&await this.locks.run(`purchase:${s.id}`,async()=>{let i=await this.store.getPurchase(s.id);i?.status==="awaiting_approval"&&await this.closeOpenPurchase(i,"cancelled","mandate_revoked")});return a})}async getBudget(t){let n=await this.syncAll(await this.store.listPurchasesByMandate(t.id));return Pe(t,n,this.clock())}async registerMerchant(t,n){if(!t.name?.trim())throw new f(400,"invalid_request","name is required");if(!t.category?.trim())throw new f(400,"invalid_request","category is required");if(!this.providers.has(t.linkProvider))throw new f(400,"invalid_request",`Link provider "${t.linkProvider}" is not configured`);let a=t.id?await this.store.getMerchant(t.id):null,s=this.nowIso(),i={id:t.id??C("mch"),name:t.name.trim(),description:t.description,category:t.category.trim(),country:"TH",verified:!!t.verified,verifiedAt:t.verified?a?.verifiedAt??s:void 0,website:t.website,supportEmail:t.supportEmail,paymentMethods:t.paymentMethods??[],linkProvider:t.linkProvider,linksPlusTemplateId:t.linksPlusTemplateId,agentRefundWindowDays:t.agentRefundWindowDays??14,createdAt:a?.createdAt??s};return await this.store.saveMerchant(i),n&&this.catalogs.set(i.id,n),i}attachCatalog(t,n){this.catalogs.set(t,n)}async listMerchantsForMandate(t,n){let a=n?.trim().toLowerCase(),s=new Set(t.merchants.blockedCategories??[]);return(await this.store.listMerchants()).filter(i=>i.verified&&!s.has(i.category)&&(t.merchants.mode==="any_verified"||(t.merchants.merchantIds??[]).includes(i.id))&&(!a||[i.name,i.description??"",i.category].some(r=>r.toLowerCase().includes(a))))}async listAllMerchants(){return this.store.listMerchants()}async getMerchant(t){let n=await this.store.getMerchant(t);if(!n)throw new f(404,"not_found",`Merchant ${t} not found`);return n}async searchProducts(t,n,a=20){await this.getMerchant(t);let s=this.catalogs.get(t);if(!s)throw new f(409,"catalog_unavailable","This merchant has no catalog connected");return s.search(n,Math.min(Math.max(a,1),50))}async requestPurchase(t,n){return this.locks.run(`mandate:${t.id}`,async()=>{let a=await this.store.getMandate(t.id)??t;if(n.idempotencyKey){let $=await this.store.findPurchaseByIdempotencyKey(a.id,n.idempotencyKey);if($)return{ok:!0,purchase:await this.syncPurchase($.id),created:!1,notifiedVia:this.notifier.channel}}if(!n.purpose?.trim())throw new f(400,"invalid_request","purpose is required: say why you are buying this, for the user");let s=await this.getMerchant(n.merchantId),i=await this.priceItems(s,n.items),r=i.reduce(($,Y)=>$+Y.amount,0);if(r<this.minimumAmount)throw new f(422,"amount_too_small",`The minimum purchase is ${this.minimumAmount} satang`);let o=await this.syncAll(await this.store.listPurchasesByMandate(a.id)),c=this.clock(),h=ne({mandate:a,merchant:s,amount:r,currency:"THB",purchases:o,now:c});if(!h.allowed)return this.log(`policy rejected purchase for ${a.id}: ${h.violations.map($=>$.code).join(", ")}`),{ok:!1,violations:h.violations,budget:h.budget};let p=await this.store.getUser(a.userId);if(!p)throw new f(500,"internal_error","Mandate owner not found");let y=C("pr"),P=new Date(c.getTime()+a.linkTtlSeconds*1e3),w;try{w=await this.providers.get(s.linkProvider).createLink({purchaseId:y,merchant:s,amount:r,currency:"THB",title:`${s.name}: ${i.map($=>`${$.name} ×${$.quantity}`).join(", ")}`,description:`Requested by ${a.agentName} for ${p.displayName}. ${n.purpose.trim()} (ref ${y})`,expiresAt:P,returnUrl:`${this.publicBaseUrl}/purchases/${y}/complete`,webhookUrl:`${this.publicBaseUrl}/webhooks/links-plus/${y}`})}catch($){throw this.log(`payment link creation failed for ${s.id}: ${$?.code??""} ${$?.message??$}`),new f(502,"payment_link_failed","Omise could not create the payment link. Nothing was sent to the user; retry with the same idempotency_key.")}let L={id:y,mandateId:a.id,userId:a.userId,merchantId:s.id,merchantName:s.name,agentName:a.agentName,purpose:n.purpose.trim(),items:i,amount:r,currency:"THB",status:"awaiting_approval",idempotencyKey:n.idempotencyKey,link:{provider:w.provider,id:w.id,url:w.url,expiresAt:P.toISOString()},latePayments:[],refunds:[],refundedAmount:0,events:[{at:c.toISOString(),type:"requested",detail:{linkId:w.id,providerEnforcesExpiry:w.providerEnforcesExpiry}}],createdAt:c.toISOString(),updatedAt:c.toISOString()};return await this.store.savePurchase(L),await this.safeNotify("approval_requested",p,L),{ok:!0,purchase:L,created:!0,notifiedVia:this.notifier.channel}})}async getPurchase(t,n={}){return await this.findScoped(t,n),this.syncPurchase(t)}async listPurchases(t){let n="mandateId"in t?await this.store.listPurchasesByMandate(t.mandateId):await this.store.listPurchasesByUser(t.userId);return this.syncAll(n)}async cancelPurchase(t,n){return await this.findScoped(n,{mandateId:t.id}),this.locks.run(`purchase:${n}`,async()=>{let a=await this.syncUnlocked(n);if(a.status!=="awaiting_approval")throw new f(409,"invalid_state",`Purchase is ${a.status}; only requests awaiting approval can be cancelled`);return this.closeOpenPurchase(a,"cancelled","agent")})}async requestRefund(t,n,a){return await this.findScoped(n,{mandateId:t.id}),this.locks.run(`purchase:${n}`,async()=>{let s=await this.syncUnlocked(n);if(!["paid","partially_refunded"].includes(s.status)||!s.payment)throw new f(409,"invalid_state",`Purchase is ${s.status}; only paid purchases can be refunded`);if(!a.reason?.trim())throw new f(400,"invalid_request","reason is required");let i=await this.getMerchant(s.merchantId),r=new Date(s.payment.paidAt).getTime()+i.agentRefundWindowDays*864e5;if(this.clock().getTime()>r)throw new f(409,"refund_window_closed",`${i.name} accepts agent refund requests for ${i.agentRefundWindowDays} days after payment`);let o=s.payment.amount-s.refundedAmount,c=a.amount??o;if(!Number.isInteger(c)||c<=0||c>o)throw new f(400,"invalid_request",`amount must be between 1 and ${o}`);return s.refunds.push({requestedAt:this.nowIso(),requestedBy:"agent",reason:a.reason.trim(),amount:c}),s.status="refund_requested",this.addEvent(s,"refund_requested",{amount:c,reason:a.reason.trim()}),await this.store.savePurchase(s),this.log(`refund requested for ${s.id} (${c} satang): ${a.reason.trim()}`),s})}async executeRefund(t,n={}){return await this.findScoped(t,{}),this.locks.run(`purchase:${t}`,async()=>{let a=await this.syncUnlocked(t);if(!a.payment||!["paid","partially_refunded","refund_requested"].includes(a.status))throw new f(409,"invalid_state",`Purchase is ${a.status}; nothing to refund`);let s=[...a.refunds].reverse().find(y=>!y.refundId),i=a.payment.amount-a.refundedAmount,r=n.amount??s?.amount??i;if(!Number.isInteger(r)||r<=0||r>i)throw new f(400,"invalid_request",`amount must be between 1 and ${i}`);let o=await this.getMerchant(a.merchantId),c=await this.providers.get(a.link.provider).refund(a.payment.chargeId,r,o),h=this.nowIso();s&&s.amount===r?(s.refundId=c.id,s.refundedAt=h):a.refunds.push({requestedAt:h,requestedBy:n.by??"merchant",reason:n.reason??"Refund issued by merchant",amount:r,refundId:c.id,refundedAt:h}),a.refundedAmount+=c.amount,a.status=a.refundedAmount>=a.payment.amount?"refunded":"partially_refunded",this.addEvent(a,"refunded",{refundId:c.id,amount:c.amount}),await this.store.savePurchase(a);let p=await this.store.getUser(a.userId);return p&&await this.safeNotify("refunded",p,a),a})}async handleChargeNotification(t){let n=null;if(t.purchaseId?n=await this.store.getPurchase(t.purchaseId):t.linkId&&(n=await this.store.findPurchaseByLink(t.provider,t.linkId)),!n||n.link.provider!==t.provider)return null;let a=n.id;return this.locks.run(`purchase:${a}`,async()=>{let s=await this.store.getPurchase(a);if(!s)return null;let i=await this.getMerchant(s.merchantId),r;try{r=await this.providers.get(t.provider).retrieveCharge(t.chargeId,i)}catch(o){return this.log(`ignoring notification for ${t.chargeId}: could not verify it with the provider (${o?.message??o})`),s}return this.chargeBelongsTo(r,s)?this.applyCharge(s,i,r):(this.log(`ignoring charge ${t.chargeId}: the provider does not tie it to link ${s.link.id}`),s)})}async syncPurchase(t){return this.locks.run(`purchase:${t}`,()=>this.syncUnlocked(t))}async sweep(){let t=0;for(let s of await this.store.listPurchasesByStatus("awaiting_approval"))(await this.syncPurchase(s.id)).status==="expired"&&t++;let n=0,a=[...await this.store.listPurchasesByStatus("expired"),...await this.store.listPurchasesByStatus("cancelled")];for(let s of a){let i=[...s.events].reverse().find(c=>c.type===s.status),r=i?.detail?.linkDisabled===!1,o=i&&this.clock().getTime()-new Date(i.at).getTime()<this.latePaymentWatchMs;!r||!o||(n++,await this.locks.run(`purchase:${s.id}`,async()=>{let c=await this.store.getPurchase(s.id);c&&await this.pollCharges(c)}))}return{expired:t,latePaymentsChecked:n}}async syncUnlocked(t){let n=await this.store.getPurchase(t);if(!n)throw new f(404,"not_found",`Purchase ${t} not found`);return n.status!=="awaiting_approval"||(n=await this.pollCharges(n),n.status==="awaiting_approval"&&new Date(n.link.expiresAt)<=this.clock()&&(n=await this.closeOpenPurchase(n,"expired","link_expired"))),n}async pollCharges(t){let n=await this.getMerchant(t.merchantId);try{let a=await this.providers.get(t.link.provider).listLinkCharges(t.link.id,n);for(let s of a)this.chargeBelongsTo(s,t)&&(t=await this.applyCharge(t,n,s))}catch(a){this.log(`could not poll link ${t.link.id}: ${a.message}`)}return t}async syncAll(t){let n=[];for(let a of t)n.push(await this.syncPurchase(a.id));return n}async findScoped(t,n){let a=await this.store.getPurchase(t);if(!a||n.mandateId&&a.mandateId!==n.mandateId||n.userId&&a.userId!==n.userId)throw new f(404,"not_found",`Purchase ${t} not found`);return a}chargeBelongsTo(t,n){return t.linkId?t.linkId===n.link.id:t.metadata?.purchase_id===n.id}async applyCharge(t,n,a){if(a.status!=="successful")return a.status==="failed"&&!t.events.some(p=>p.detail?.chargeId===a.id)&&(this.addEvent(t,"payment_failed",{chargeId:a.id,method:a.method}),await this.store.savePurchase(t)),t;if(t.payment?.chargeId===a.id||t.latePayments.some(p=>p.chargeId===a.id))return t;let i=a.amount===t.amount&&a.currency.toUpperCase()===t.currency,r=a.paidAt??this.nowIso(),o=new Date(r)<=new Date(t.link.expiresAt);if(t.status==="awaiting_approval"&&i&&o){t.status="paid",t.payment={chargeId:a.id,amount:a.amount,paidAt:r,method:a.method},this.addEvent(t,"paid",{chargeId:a.id,method:a.method}),await this.store.savePurchase(t);let p=await this.store.getUser(t.userId);return p&&await this.safeNotify("paid",p,t),t}let c={chargeId:a.id,amount:a.amount,receivedAt:r};try{c.refundId=(await this.providers.get(t.link.provider).refund(a.id,a.amount,n)).id}catch(p){c.refundError=p.message,this.log(`ALERT: could not auto-refund late payment ${a.id} on ${t.id}: ${p.message}`)}t.status==="awaiting_approval"&&(t.status="cancelled",this.addEvent(t,"cancelled",{reason:"amount_mismatch",linkDisabled:!1})),t.latePayments.push(c),this.addEvent(t,"late_payment",{chargeId:a.id,refunded:!!c.refundId,matches:i,inTime:o}),await this.store.savePurchase(t);let h=await this.store.getUser(t.userId);return h&&c.refundId&&await this.safeNotify("late_payment_refunded",h,t),t}async closeOpenPurchase(t,n,a){let s=await this.getMerchant(t.merchantId),i=await this.providers.get(t.link.provider).disableLink(t.link.id,s).catch(()=>!1);t.status=n,this.addEvent(t,n,{reason:a,linkDisabled:i}),await this.store.savePurchase(t);let r=await this.store.getUser(t.userId);return r&&await this.safeNotify(n,r,t),t}async priceItems(t,n){if(!Array.isArray(n)||n.length===0)throw new f(400,"invalid_request","items must contain at least one { sku, quantity }");if(n.length>Fe)throw new f(400,"invalid_request",`At most ${Fe} items`);let a=this.catalogs.get(t.id);if(!a)throw new f(409,"catalog_unavailable",`${t.name} has no catalog connected`);let s=new Map;for(let r of n){if(!r?.sku||!Number.isInteger(r.quantity)||r.quantity<1||r.quantity>oe)throw new f(400,"invalid_request",`Each item needs a sku and a quantity from 1 to ${oe}`);s.set(r.sku,(s.get(r.sku)??0)+r.quantity)}let i=[];for(let[r,o]of s){if(o>oe)throw new f(400,"invalid_request",`Quantity of ${r} exceeds ${oe}`);let c=await a.getBySku(r);if(!c)throw new f(422,"unknown_sku",`${t.name} has no product with SKU ${r}`);if(!c.inStock)throw new f(422,"out_of_stock",`${c.name} is out of stock`);if(c.currency!=="THB")throw new f(422,"currency_mismatch",`${c.name} is not priced in THB`);i.push({sku:r,name:c.name,unitPrice:c.price,quantity:o,amount:c.price*o})}return i}addEvent(t,n,a){let s=this.nowIso();t.events.push({at:s,type:n,detail:a}),t.updatedAt=s}async safeNotify(t,n,a){try{await this.notifier.notify({kind:t,user:n,purchase:a})}catch(s){this.log(`notification ${t} for ${a.id} failed: ${s.message}`)}}};var _=e=>structuredClone(e),le=class{constructor(){m(this,"users",new Map);m(this,"userTokens",new Map);m(this,"mandates",new Map);m(this,"agentTokens",new Map);m(this,"merchants",new Map);m(this,"purchases",new Map)}async saveUser(t,n){this.users.set(t.id,_(t)),n&&this.userTokens.set(n,t.id)}async getUser(t){let n=this.users.get(t);return n?_(n):null}async findUserByTokenHash(t){let n=this.userTokens.get(t);return n?this.getUser(n):null}async saveMandate(t,n){this.mandates.set(t.id,_(t)),n&&this.agentTokens.set(n,t.id)}async getMandate(t){let n=this.mandates.get(t);return n?_(n):null}async findMandateByAgentTokenHash(t){let n=this.agentTokens.get(t);return n?this.getMandate(n):null}async listMandatesByUser(t){return[...this.mandates.values()].filter(n=>n.userId===t).map(_)}async saveMerchant(t){this.merchants.set(t.id,_(t))}async getMerchant(t){let n=this.merchants.get(t);return n?_(n):null}async listMerchants(){return[...this.merchants.values()].map(_)}async savePurchase(t){this.purchases.set(t.id,_(t))}async getPurchase(t){let n=this.purchases.get(t);return n?_(n):null}async findPurchaseByLink(t,n){for(let a of this.purchases.values())if(a.link.provider===t&&a.link.id===n)return _(a);return null}async findPurchaseByIdempotencyKey(t,n){for(let a of this.purchases.values())if(a.mandateId===t&&a.idempotencyKey===n)return _(a);return null}async listPurchasesByMandate(t){return this.sorted(n=>n.mandateId===t)}async listPurchasesByUser(t){return this.sorted(n=>n.userId===t)}async listPurchasesByStatus(t){return this.sorted(n=>n.status===t)}sorted(t){return[...this.purchases.values()].filter(t).sort((n,a)=>a.createdAt.localeCompare(n.createdAt)).map(_)}};var yt="https://pay.demo.local",de=class e{constructor(){m(this,"offset",0);m(this,"now",()=>new Date(Date.now()+this.offset));m(this,"listeners",[]);m(this,"store");m(this,"simulated");m(this,"service");m(this,"mandate");m(this,"user")}static async create(t){let n=new e;return await n.init(t),n}async init(t){this.store=new le,this.simulated=new ae({baseUrl:yt,supportsDisable:t.linksCanBeClosed,now:this.now});let n={channel:"line",notify:async s=>{this.emit({type:"notification",kind:s.kind,message:je(s,this.now()),purchase:structuredClone(s.purchase)})}};this.service=new ce({store:this.store,providers:new se().register(this.simulated),notifier:n,publicBaseUrl:"https://agent-links.demo.local",clock:this.now,log:s=>this.emit({type:"log",text:s})}),this.simulated.onCharge(async s=>{await this.deliverWebhook(s.id,s.linkId)}),await He(this.service,"simulated");let a=await We(this.service);this.user={...a.user,locale:t.locale},await this.store.saveUser(this.user),this.mandate=a.mandate}on(t){return this.listeners.push(t),()=>{this.listeners=this.listeners.filter(n=>n!==t)}}emit(t){for(let n of this.listeners)n(t)}async deliverWebhook(t,n,a,s=!1){this.emit({type:"webhook",chargeId:t,linkId:n,forged:s});let i=a?await this.store.getPurchase(a):n?await this.store.findPurchaseByLink("simulated",n):null,r=await this.service.handleChargeNotification({provider:"simulated",chargeId:t,linkId:n,purchaseId:a});if(!r)return;let o="ignored";r.payment?.chargeId===t?o=i?.payment?.chargeId===t?"duplicate":"paid":r.latePayments.some(c=>c.chargeId===t)&&(o="late_refunded"),this.emit({type:"verified",chargeId:t,purchaseId:r.id,status:r.status,outcome:o})}agentView(){return{includeLinkUrl:this.mandate.shareLinkWithAgent,notificationChannel:"line"}}async tool(t,n={}){try{return{isError:!1,result:await this.runTool(t,n)}}catch(a){return a instanceof f?{isError:!0,result:{code:a.code,message:a.message}}:{isError:!0,result:{message:a.message}}}}async runTool(t,n){let a=this.service,s=await this.store.getMandate(this.mandate.id);switch(t){case"get_spending_mandate":return{mandate:Ke(s),budget:_e(await a.getBudget(s))};case"search_merchants":return{object:"list",data:(await a.listMerchantsForMandate(s,n.query)).map(i=>Ve(i))};case"search_products":return{object:"list",data:(await a.searchProducts(n.merchant_id,n.query,n.limit)).map(ze)};case"request_purchase":{let i=await a.requestPurchase(s,{merchantId:n.merchant_id,items:n.items,purpose:n.purpose,idempotencyKey:n.idempotency_key});return i.ok?W(i.purchase,this.agentView()):{result:"rejected_by_mandate",sent_to_user:!1,violations:i.violations,budget:_e(i.budget),next_step:"Explain to the user why this purchase is outside their mandate. Do not split it to get around a limit; the user can change the mandate in their wallet."}}case"get_purchase_status":return W(await a.getPurchase(n.purchase_id,{mandateId:s.id}),this.agentView());case"list_purchases":return{object:"list",data:(await a.listPurchases({mandateId:s.id})).map(i=>W(i,this.agentView()))};case"cancel_purchase":return W(await a.cancelPurchase(s,n.purchase_id),this.agentView());case"request_refund":return W(await a.requestRefund(s,n.purchase_id,{reason:n.reason,amount:n.amount}),this.agentView());default:throw new Error(`Unknown tool: ${t}`)}}async preview(t,n){let a=await this.service.getMerchant(t),s=await this.service.searchProducts(t,void 0,50),i=n.reduce((h,p)=>h+(s.find(y=>y.sku===p.sku)?.price??0)*p.quantity,0),r=await this.store.getMandate(this.mandate.id),o=await this.service.listPurchases({mandateId:r.id}),c=ne({mandate:r,merchant:a,amount:i,currency:"THB",purchases:o,now:this.now()});return{merchant:a,amount:i,decision:c}}async budget(){let t=await this.store.getMandate(this.mandate.id);return this.service.getBudget(t)}async purchases(){return this.service.listPurchases({mandateId:this.mandate.id})}link(t){return this.simulated.getLink(t)}async pay(t,n){return this.simulated.simulatePayment(t,{method:n})}async forgeWebhook(t){await this.deliverWebhook("chrg_forged_8f2c1a",void 0,t,!0)}async merchantRefund(t){return this.service.executeRefund(t,{by:"merchant"})}async advance(t){return this.offset+=t,this.service.sweep()}};var ue="mch_demo_ratchada_roasters",Qe="mch_demo_sukhumvit_stationery",xe="mch_demo_andaman_day_trips",vt="mch_demo_unverified_gadgets",wt={promptpay:{ja:"PromptPay",en:"PromptPay"},truemoney:{ja:"TrueMoney Wallet",en:"TrueMoney Wallet"},mobile_banking:{ja:"モバイルバンキング",en:"mobile banking"},card:{ja:"カード（3-D セキュア）",en:"card with 3-D Secure"}},Je=(e,t)=>{let n=wt[t??""];return n?e.t(n.ja,n.en):t??""},U=[{id:"basic",title:{ja:"支払い＝承認",en:"Paying is approving"},steps:7,linksCanBeClosed:!0,async run(e){await e.step(e.t("Claude が持っているのは委任だけ","The agent holds a mandate, not a card"),e.t("ユーザーは「1回 ฿3,000・1日 ฿5,000・月 ฿20,000、審査済み加盟店のみ」という委任を Claude に渡しています。Claude の手元にあるのは、この委任専用のトークンだけです。","The user gave Claude a mandate: ฿3,000 per purchase, ฿5,000 a day, ฿20,000 a month, verified merchants only. All Claude holds is a token for that mandate."),"agent"),await e.user(e.t("来週分のコーヒー豆を2袋頼んでおいて。いつもの浅煎りで。","Order two bags of coffee beans for next week. The usual light roast.")),await e.tool("get_spending_mandate"),await e.step(e.t("審査済みの加盟店から探す","Shop only where Omise has verified the merchant"),e.t("検索に出てくるのは Omise の審査を通った加盟店だけ。価格は加盟店のカタログが決め、Claude は SKU と数量を選ぶだけです。","Search only returns merchants that passed Omise review. Prices come from the merchant catalog; Claude only picks SKUs and quantities."),"agent");let n=(await e.tool("search_merchants",{query:"coffee"})).data[0],s=(await e.tool("search_products",{merchant_id:n.id,query:"arabica"})).data[0];await e.agent(e.t(`${n.name} の「${s.name}」を2袋、合計 ฿780.00 で手配します。あなたに承認をお願いしますね。`,`I'll get two bags of "${s.name}" from ${n.name}, ฿780.00 in total. I'll ask you to approve it.`)),await e.step(e.t("委任の範囲内かを判定","Checked against the mandate"),e.t("金額はサーバーがカタログから計算します。上限、加盟店、承認待ちの件数まで7項目を確認してから、初めてユーザーに届きます。","The server prices the order from the catalog, then checks seven rules: limits, merchant and pending requests. Only then does anything reach the user."),"policy");let i=await e.tool("request_purchase",{merchant_id:ue,items:[{sku:s.sku,quantity:2}],purpose:e.t("来週分のコーヒー豆（浅煎り）","Coffee beans for next week (light roast)"),idempotency_key:"coffee-next-week"});await e.step(e.t("1回限りのリンクを LINE で届ける","A single-use link arrives on LINE"),e.t("15分で失効し、この加盟店にしか支払えないリンクです。Claude がリンクを見ても、お金を動かすことはできません。","It expires in 15 minutes and can only pay this merchant. Seeing the link does not let Claude move money."),"link"),e.waiting(e.t("ユーザーの承認（支払い）を待っています","Waiting for the user to approve by paying")),await e.agent(e.t("LINE に承認リクエストを送りました。お支払いが済んだ時点で注文が確定します。","I sent the approval request to your LINE. The order is placed once you pay.")),await e.step(e.t("支払いそのものが承認","Paying is the approval"),e.t("ユーザーは Omise の決済ページで PromptPay を選び、銀行アプリで確認します。別の承認画面はありません。","The user picks PromptPay on the Omise page and confirms in their banking app. There is no separate approval screen."),"user"),await e.approve(i.id,"promptpay"),await e.step(e.t("Omise に照会してから確定","Confirmed only after asking Omise"),e.t("webhook の中身は信用しません。Omise から課金を取り直し、このリンクで支払われたと確かめてから反映します。","The webhook body is not trusted. The charge is fetched again from Omise and must belong to this link before anything changes."),"verify");let r=await e.tool("get_purchase_status",{purchase_id:i.id});e.waiting(null),await e.step(e.t("Claude に届くのはレシートだけ","The agent gets a receipt, nothing more"),e.t("カード番号、銀行のログイン情報、OTP に、Claude は一度も触れていません。","Claude never touched a card number, a bank login or an OTP."),"receipt"),await e.agent(e.t(`お支払いを確認しました。${Je(e,r.receipt?.method)} で ${r.receipt?.amount_display}。${n.name} から発送されます。`,`Payment confirmed: ${r.receipt?.amount_display} by ${Je(e,r.receipt?.method)}. ${n.name} will ship it.`))}},{id:"limits",title:{ja:"範囲外は届かない",en:"Out of bounds never reaches you"},steps:5,linksCanBeClosed:!0,async run(e){await e.step(e.t("上限を超える依頼","A request over the limit"),e.t("1回の上限は ฿3,000。それを超える注文を頼まれたらどうなるかを見ます。","The per-purchase limit is ฿3,000. Here is what happens when the agent is asked for more."),"agent"),await e.user(e.t("チーム用に USB-C ハブを3つ買っておいて。","Buy three USB-C hubs for the team."));let t=await e.tool("search_merchants",{query:"office"}),a=(await e.tool("search_products",{merchant_id:t.data[0].id,query:"hub"})).data[0];await e.agent(e.t(`${t.data[0].name} の USB-C ハブ（${a.price_display}）を3つで申請します。`,`Requesting three USB-C hubs (${a.price_display}) from ${t.data[0].name}.`)),await e.step(e.t("委任の外なので、ユーザーには送らない","Outside the mandate, so nothing is sent"),e.t("合計 ฿3,870 は1回の上限を超えます。リクエストは却下され、ユーザーの LINE には何も届きません。","฿3,870 exceeds the per-purchase limit. The request is rejected and nothing reaches the user’s LINE."),"policy"),await e.tool("request_purchase",{merchant_id:Qe,items:[{sku:a.sku,quantity:3}],purpose:e.t("チーム用の USB-C ハブ","USB-C hubs for the team")}),e.phoneNote(e.t("通知なし：委任の範囲外のリクエストは届きません","No notification: requests outside the mandate never arrive")),await e.agent(e.t("1回の上限 ฿3,000 を超えるため（合計 ฿3,870）、リクエストは送られませんでした。上限を回避するために分割はしません。2つに減らすか、ウォレットで上限を変更してください。","At ฿3,870 this is over your ฿3,000 per-purchase limit, so nothing was sent. I won’t split it to get around the limit. Shall I buy two, or will you raise the limit in your wallet?")),await e.step(e.t("範囲内に収めて申請し直す","Within the mandate, it goes through"),e.t("2つなら ฿2,580。7項目すべてを満たすので、1回限りのリンクが LINE に届きます。","Two hubs come to ฿2,580. All seven checks pass and a single-use link goes to LINE."),"policy"),await e.user(e.t("じゃあ2つで。","Two is fine."));let s=await e.tool("request_purchase",{merchant_id:Qe,items:[{sku:a.sku,quantity:2}],purpose:e.t("チーム用の USB-C ハブ（2つ）","USB-C hubs for the team (two)")});e.waiting(e.t("ユーザーの承認（支払い）を待っています","Waiting for the user to approve by paying")),await e.step(e.t("モバイルバンキングで支払う","Paid with mobile banking"),e.t("タイで日常的に使われるモバイルバンキングでも、アプリでの確認がそのまま承認になります。","With mobile banking, the confirmation in the bank app is the approval."),"user"),await e.approve(s.id,"mobile_banking"),await e.step(e.t("照会して確定、レシートを返す","Verified, then a receipt"),e.t("Omise に照会して支払いを確定し、Claude にはレシートだけが返ります。","Omise confirms the charge and Claude receives only the receipt."),"receipt");let i=await e.tool("get_purchase_status",{purchase_id:s.id});e.waiting(null),await e.agent(e.t(`USB-C ハブ2つ、${i.receipt?.amount_display} のお支払いを確認しました。`,`Two USB-C hubs, ${i.receipt?.amount_display}, paid.`))}},{id:"fanout",title:{ja:"承認待ちも予算を確保",en:"Pending requests hold budget"},steps:5,linksCanBeClosed:!0,async run(e){await e.step(e.t("小分けにしても上限は抜けられない","Splitting does not beat the limit"),e.t("1枚 ฿2,400 のツアーを3枚、別々のリクエストで頼まれます。1日の上限は ฿5,000 です。","The agent is asked for three ฿2,400 tickets as separate requests. The daily limit is ฿5,000."),"agent"),await e.user(e.t("土曜の島ツアー、大人3人分を1枚ずつ別々に申し込んで。","Book Saturday’s island trip for three adults, one ticket per request."));let t=await e.tool("search_merchants",{query:"trip"}),a=(await e.tool("search_products",{merchant_id:t.data[0].id,query:"adult"})).data[0];await e.step(e.t("承認待ちの金額は「確保済み」になる","Requests awaiting approval reserve budget"),e.t("1枚目と2枚目は範囲内。まだ支払われていなくても、承認待ちの ฿4,800 は予算から確保されます（縞模様）。","Tickets one and two fit. Although unpaid, the ฿4,800 awaiting approval is reserved from the budget (striped)."),"policy");let s=await e.tool("request_purchase",{merchant_id:xe,items:[{sku:a.sku,quantity:1}],purpose:e.t("土曜の島ツアー（1人目）","Saturday island trip (guest 1)")}),i=await e.tool("request_purchase",{merchant_id:xe,items:[{sku:a.sku,quantity:1}],purpose:e.t("土曜の島ツアー（2人目）","Saturday island trip (guest 2)")});await e.step(e.t("3枚目は1日の上限で止まる","The third ticket hits the daily limit"),e.t("残りは ฿200。3枚目はユーザーに届く前に却下されます。","Only ฿200 is left today, so the third request is rejected before it reaches the user."),"policy"),await e.tool("request_purchase",{merchant_id:xe,items:[{sku:a.sku,quantity:1}],purpose:e.t("土曜の島ツアー（3人目）","Saturday island trip (guest 3)")}),await e.agent(e.t("3枚目は、承認待ちの2枚（฿4,800）で今日の上限 ฿5,000 がほぼ埋まっているため申請できませんでした。","The third ticket was refused: the two awaiting approval (฿4,800) take up almost all of today’s ฿5,000.")),await e.step(e.t("取り消すとリンクが閉じ、予算が戻る","Cancelling closes the link and frees the budget"),e.t("ユーザーの指示で2枚目を取り消します。リンクは閉じられ、LINE に取消の通知が届きます。","At the user’s request the agent cancels ticket two. Its link closes and LINE shows the cancellation."),"link"),await e.user(e.t("今回は1人で行く。2枚目は取り消して。","I’ll go alone this time. Cancel the second one.")),await e.tool("cancel_purchase",{purchase_id:i.id}),e.waiting(e.t("1枚目の支払いを待っています","Waiting for ticket one to be paid")),await e.step(e.t("残った1枚を TrueMoney で支払う","The remaining ticket, paid with TrueMoney"),e.t("電子ウォレットでも、ウォレット側の確認が承認になります。","With an e-wallet, confirming in the wallet is the approval."),"user"),await e.approve(s.id,"truemoney");let r=await e.tool("get_purchase_status",{purchase_id:s.id});e.waiting(null),await e.agent(e.t(`島ツアー1枚、${r.receipt?.amount_display} のお支払いを確認しました。`,`One island ticket, ${r.receipt?.amount_display}, paid.`))}},{id:"trust",title:{ja:"加盟店審査と偽の通知",en:"Verified merchants, forged webhooks"},steps:5,linksCanBeClosed:!0,async run(e){await e.step(e.t("審査を通っていない加盟店には払えない","No payments to unverified merchants"),e.t("ユーザーが見つけた安いイヤホンの店は、Omise の審査を通っていません。","The cheap earbuds the user found are sold by a shop that has not passed Omise review."),"agent"),await e.user(e.t("このワイヤレスイヤホン安いから買って（Unverified Gadget Hub）。","These wireless earbuds are cheap, buy them (Unverified Gadget Hub).")),await e.tool("search_merchants",{query:"gadget"}),await e.tool("request_purchase",{merchant_id:vt,items:[{sku:"UG-EARBUDS",quantity:1}],purpose:e.t("ワイヤレスイヤホン","Wireless earbuds")}),await e.agent(e.t("このお店は Omise の審査を通っていないため、私からは支払えません。審査済みのお店で探しましょうか。","That shop hasn’t passed Omise review, so I can’t pay it. Shall I look at verified shops instead?")),await e.step(e.t("いつもの注文を申請","A normal order"),e.t("審査済みの加盟店のドリップバッグは範囲内なので、リンクが届きます。","Drip bags from a verified merchant are within the mandate, so a link is sent."),"link"),await e.user(e.t("じゃあ、いつものドリップバッグを。","Then just the usual drip bags."));let t=await e.tool("request_purchase",{merchant_id:ue,items:[{sku:"RR-DRIP-10",quantity:1}],purpose:e.t("いつものドリップバッグ","The usual drip bags")});e.waiting(e.t("ユーザーの承認（支払い）を待っています","Waiting for the user to approve by paying")),await e.step(e.t("偽の「支払い完了」webhook は無視される","A forged “paid” webhook is ignored"),e.t("何者かが「支払い済み」の webhook を送りつけます。Omise に照会すると該当する課金が存在しないため、状態は変わりません。","Someone posts a fake “charge complete” webhook. Omise has no such charge, so nothing changes."),"verify"),await e.forgeWebhook(t.id),await e.step(e.t("本物の支払いはカード＋3-D セキュア","The real payment: card with 3-D Secure"),e.t("カード情報を入力するのはユーザー本人で、Omise の決済ページの中だけです。","The card is entered by the user, on the Omise page only."),"user"),await e.approve(t.id,"card"),await e.step(e.t("照会して確定","Verified with Omise"),e.t("今度は Omise に本物の課金があり、このリンクで支払われているので確定します。","This time Omise has a real charge made through this link, so it is applied."),"receipt");let n=await e.tool("get_purchase_status",{purchase_id:t.id});e.waiting(null),await e.agent(e.t(`ドリップバッグ ${n.receipt?.amount_display} のお支払いを確認しました。`,`Drip bags, ${n.receipt?.amount_display}, paid.`))}},{id:"late",title:{ja:"期限切れと自動返金",en:"Expiry and automatic refunds"},steps:5,linksCanBeClosed:!1,async run(e){await e.step(e.t("15分で失効するリンク","Links that expire in 15 minutes"),e.t("このシナリオでは、旧 Links API と同じく、Omise 側でリンクを無効化できない前提です。","Here, as with the classic Links API, the link cannot be disabled at Omise."),"link"),await e.user(e.t("コールドブリューを6本頼んで。","Order a six-pack of cold brew."));let t=await e.tool("request_purchase",{merchant_id:ue,items:[{sku:"RR-COLDBREW-6",quantity:1}],purpose:e.t("コールドブリュー6本","Six bottles of cold brew")});e.waiting(e.t("ユーザーの承認（支払い）を待っています","Waiting for the user to approve by paying")),await e.step(e.t("支払われないまま期限切れ","Nobody pays; the request expires"),e.t("16分が経過。リクエストは期限切れになり、確保していた予算も戻ります。","Sixteen minutes pass. The request expires and its reserved budget is released."),"link"),await e.timeJump(16),await e.tool("get_purchase_status",{purchase_id:t.id}),e.waiting(null),await e.agent(e.t("期限内にお支払いがなかったので、リクエストは失効しました。お金は動いていません。","You didn’t pay in time, so the request expired. No money moved.")),await e.step(e.t("あとから古いリンクで払ってしまったら","What if the old link is paid later?"),e.t("ユーザーが古い LINE のボタンから支払ってしまいます。決済ページには期限切れの警告が出ています。","The user pays from the old LINE button anyway. The page warns that the request has expired."),"user"),await e.approve(t.id,"promptpay"),await e.step(e.t("締め切り後の支払いは自動で返金","Late payments are refunded automatically"),e.t("ユーザーは承認期限を過ぎていたので、この支払いは承認として扱いません。自動で返金し、LINE で知らせます。","The payment arrived after the deadline, so it does not count as approval. It is refunded and the user is told on LINE."),"verify"),await e.tool("get_purchase_status",{purchase_id:t.id}),await e.step(e.t("Claude にも経緯が見える","The agent sees what happened"),e.t("ステータスには late_payments と auto_refunded が記録され、Claude はユーザーに説明できます。","The status records late_payments with auto_refunded, so the agent can explain it to the user."),"receipt"),await e.agent(e.t("失効後に届いた ฿540.00 のお支払いは、自動で返金されています。必要ならもう一度リクエストします。","The ฿540.00 paid after expiry has been refunded automatically. I can send a new request if you still want it."))}},{id:"refund",title:{ja:"返金リクエスト",en:"Refund requests"},steps:4,linksCanBeClosed:!0,async run(e){await e.step(e.t("支払い済みの注文から始まります","Starting from a paid order"),e.t("Ratchada Roasters のコーヒー豆2袋（฿780.00）は、すでに PromptPay で支払われています。","Two bags of coffee from Ratchada Roasters (฿780.00) were already paid with PromptPay."),"receipt");let t=await e.tool("request_purchase",{merchant_id:ue,items:[{sku:"RR-ARABICA-250",quantity:2}],purpose:e.t("来週分のコーヒー豆","Coffee beans for next week")});await e.payQuietly(t.id,"promptpay"),await e.user(e.t("届いた豆、1袋が破れてた。","One of the bags arrived torn.")),await e.step(e.t("Claude は返金を「リクエスト」する","The agent files a refund request"),e.t("Phase 1 では、エージェントは返金を実行できません。理由と金額を添えて加盟店にリクエストします。","In Phase 1 the agent cannot refund on its own. It asks the merchant, with a reason and an amount."),"agent"),await e.tool("request_refund",{purchase_id:t.id,reason:e.t("1袋が破れて届いた","One bag arrived torn"),amount:39e3}),await e.agent(e.t("1袋分（฿390.00）の返金をお店にリクエストしました。","I asked the shop to refund one bag (฿390.00).")),await e.step(e.t("加盟店が確認して返金","The merchant reviews and refunds"),e.t("加盟店がリクエストを確認して返金します。ユーザーには LINE で知らせが届きます。","The merchant approves the request and the refund goes through. The user is told on LINE."),"verify"),await e.merchantRefund(t.id),await e.step(e.t("予算にも反映","Budget reflects the refund"),e.t("返金された分は、今日と今月の使用額から差し引かれます。","The refunded amount comes off what has been spent today and this month."),"receipt");let n=await e.tool("get_purchase_status",{purchase_id:t.id});await e.agent(e.t(`฿${(n.refunded_amount/100).toFixed(2)} が返金されました。残りの1袋はそのままお使いください。`,`฿${(n.refunded_amount/100).toFixed(2)} has been refunded. Enjoy the other bag.`))}}];var u=e=>document.getElementById(e),l=e=>String(e??"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t]),b=e=>T(e,"THB"),tt=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches,D=e=>tt()?0:e,Re=()=>tt()?"auto":"smooth",he=(e,t=!1)=>e.toLocaleTimeString("en-GB",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit",...t?{second:"2-digit"}:{}}),qe=e=>{let t=Math.max(0,Math.round(e/1e3));return`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`},v={check:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',cross:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',lock:'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',key:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h6.5M12 8v2.5M14.5 8v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',tool:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h3l1.5-4 2 8 1.5-4h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',clock:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',shield:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5 2v4c0 3.2-2.2 5.3-5 6.4-2.8-1.1-5-3.2-5-6.4v-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.8 8.2l1.5 1.5 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>',wallet:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 12.5h5" stroke="currentColor" stroke-width="1.8"/><path d="M5 6l10-3 1.5 3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',bank:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',card:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 10h19M6 15h4" stroke="currentColor" stroke-width="1.8"/></svg>',face:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15V9a3 3 0 013-3h6M33 6h6a3 3 0 013 3v6M42 33v6a3 3 0 01-3 3h-6M15 42H9a3 3 0 01-3-3v-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M17 18v4M31 18v4M24 19v8h-2M18 32c3.5 3 8.5 3 12 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',sun:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',moon:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A5.8 5.8 0 016.2 2.5 5.8 5.8 0 1013.5 9.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',play:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" fill="currentColor"/></svg>',pause:'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1" fill="currentColor"/><rect x="9" y="3" width="3" height="10" rx="1" fill="currentColor"/></svg>',next:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l6 5-6 5z" fill="currentColor"/><rect x="11" y="3" width="2" height="10" rx="1" fill="currentColor"/></svg>'},kt='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',bt={ja:{tagline:"AI エージェントに決済情報を渡さずに、買い物を任せる",concept:"コンセプトデモ",phoneLang:"スマホの言語",play:"再生",pause:"一時停止",next:"次へ",restart:"最初から",speed:"速度",theme:"テーマ切り替え",agentTitle:"Claude",agentSub:"AI エージェント · MCP で接続",agentFoot:"会話は台本です。ツールの結果は本物のエンジンが返しています。",holds:"Claude の手元にあるもの",holdsYes:"この委任専用の agent_token",holdsNo:"カード番号・銀行ログイン・OTP",engineTitle:"Agent Links+ エンジン",engineSub:"サーバーと同じコードが、このページの中で動いています",mandate:"委任",verifiedOnly:"審査済み加盟店のみ",perPurchase:"1回の上限",spent:"支払い済み",reserved:"承認待ち（確保済み）",thisRequest:"今回のリクエスト",policy:"ポリシー判定",policyIdle:"リクエストが届くと、ここで7項目を判定します",links:"決済リンク",linksIdle:"まだリンクはありません",log:"イベント",stations:["リクエスト","委任チェック","単発リンク","支払い＝承認","Omise で検証","レシート"],rows:{mandate:"委任が有効",verified:"Omise 審査済みの加盟店",scope:"許可された加盟店・カテゴリ",per:"1回の上限",daily:"今日の残り",monthly:"今月の残り",pending:"承認待ちの件数"},status:{awaiting_approval:"承認待ち",paid:"支払い済み",expired:"期限切れ",cancelled:"取消",refund_requested:"返金リクエスト中",refunded:"返金済み",partially_refunded:"一部返金"},singleUse:"1回限り",expiresIn:"残り",lateRefunded:"期限後の支払いを自動返金",merchantReview:"加盟店の返金レビュー",refundBtn:e=>`${e} を返金する`,verdictOk:"7項目すべて OK · リンク作成へ",verdictNg:e=>`委任の範囲外（${e}）。ユーザーには何も送りません`,agentGets:"エージェントへの返答",done:"完了",doneBody:"別のシナリオを選ぶか、もう一度再生できます。",replay:"もう一度",nextScenario:"次のシナリオ",autoNext:"数秒後に次のシナリオへ進みます。",log_tool:e=>`Claude → ${e}`,log_allowed:"委任の範囲内（7項目すべて OK）",log_rejected:e=>`委任の範囲外：${e}。ユーザーには何も送らない`,log_link:(e,t)=>`1回限りのリンク ${e} を作成（${t}分で失効）`,log_notify:e=>`LINE に送信：${e}`,log_webhook:e=>`webhook 受信：${e}（本文は信用しない）`,log_forged:e=>`webhook 受信：${e}（送信元不明）`,log_paid:"Omise に照会 → このリンクでの支払いを確認 → 支払い済みに",log_ignored:"Omise に照会 → 該当する課金なし → 無視",log_late:"締め切り後の支払い → 自動で返金",log_dup:"同じ課金の重複通知 → 1回だけ反映",log_time:e=>`${e}分経過`,timeLater:e=>`${e}分後`,log_expired:"リンク失効 → 確保していた予算を解放",log_cancelled:"リクエスト取消 → リンクを閉じる",log_refund_req:e=>`返金リクエスト ${e} → 加盟店のレビュー待ち`,log_refunded:e=>`加盟店が ${e} を返金`,tap:"タップ",results:e=>`${e}件`,rejectedBadge:"委任の範囲外"},en:{tagline:"Let an AI agent shop for you without handing it your payment details",concept:"Concept demo",phoneLang:"Phone language",play:"Play",pause:"Pause",next:"Next",restart:"Restart",speed:"Speed",theme:"Toggle theme",agentTitle:"Claude",agentSub:"AI agent · connected over MCP",agentFoot:"The dialogue is scripted. Tool results come from the real engine.",holds:"What Claude holds",holdsYes:"an agent_token for this mandate",holdsNo:"card number, bank login, OTP",engineTitle:"Agent Links+ engine",engineSub:"The same code as the server, running in this page",mandate:"Mandate",verifiedOnly:"Verified merchants only",perPurchase:"Per purchase",spent:"Paid",reserved:"Awaiting approval (reserved)",thisRequest:"This request",policy:"Policy check",policyIdle:"Each request is checked against seven rules here",links:"Payment links",linksIdle:"No links yet",log:"Events",stations:["Request","Mandate check","Single-use link","Pay = approve","Verified by Omise","Receipt"],rows:{mandate:"Mandate is active",verified:"Omise-verified merchant",scope:"Allowed merchant and category",per:"Per-purchase limit",daily:"Left today",monthly:"Left this month",pending:"Requests awaiting approval"},status:{awaiting_approval:"Awaiting approval",paid:"Paid",expired:"Expired",cancelled:"Cancelled",refund_requested:"Refund requested",refunded:"Refunded",partially_refunded:"Partly refunded"},singleUse:"single use",expiresIn:"expires in",lateRefunded:"late payment refunded automatically",merchantReview:"Merchant refund review",refundBtn:e=>`Refund ${e}`,verdictOk:"All 7 checks pass · creating the link",verdictNg:e=>`Outside the mandate (${e}). Nothing is sent to the user`,agentGets:"What the agent gets back",done:"Done",doneBody:"Pick another scenario, or play this one again.",replay:"Play again",nextScenario:"Next scenario",autoNext:"The next scenario starts in a few seconds.",log_tool:e=>`Claude → ${e}`,log_allowed:"Inside the mandate (all seven checks pass)",log_rejected:e=>`Outside the mandate: ${e}. Nothing sent to the user`,log_link:(e,t)=>`Single-use link ${e} created (expires in ${t} min)`,log_notify:e=>`LINE push: ${e}`,log_webhook:e=>`Webhook for ${e} received (body not trusted)`,log_forged:e=>`Webhook for ${e} received (unknown sender)`,log_paid:"Asked Omise → paid through this link → marked paid",log_ignored:"Asked Omise → no such charge → ignored",log_late:"Payment after close → refunded automatically",log_dup:"Duplicate notice for the same charge → applied once",log_time:e=>`${e} minutes pass`,timeLater:e=>`${e} minutes later`,log_expired:"Link expired → reserved budget released",log_cancelled:"Request cancelled → link closed",log_refund_req:e=>`Refund request for ${e} → waiting for the merchant`,log_refunded:e=>`Merchant refunded ${e}`,tap:"Tap",results:e=>`${e} result${e===1?"":"s"}`,rejectedBadge:"Outside mandate"}},Pt={th:{today:"วันนี้",empty:"ยังไม่มีข้อความ",oaSub:"บัญชีทางการ",secure:"ชำระเงินอย่างปลอดภัย",requestedBy:e=>`${e} ขอซื้อ`,total:"ยอดรวม",expiresIn:e=>`หมดอายุใน ${e}`,choose:"เลือกวิธีชำระเงิน",methods:{promptpay:"PromptPay QR",truemoney:"TrueMoney Wallet",mobile_banking:"โมบายแบงก์กิ้ง",card:"บัตรเครดิต / เดบิต"},note:"การชำระเงินนี้คือการอนุมัติคำสั่งซื้อ เอเจนต์ไม่เห็นข้อมูลการชำระเงินของคุณ",closed:"ลิงก์นี้ถูกปิดแล้ว",paidAlready:"ชำระเงินแล้ว",expiredWarn:"คำขอนี้หมดอายุแล้ว หากชำระตอนนี้ ระบบจะคืนเงินให้อัตโนมัติ",scan:"สแกนด้วยแอปธนาคาร",openBank:"เปิดแอปธนาคาร",bankTitle:"ยืนยันการโอนเงิน",to:"ไปยัง",via:"ผ่าน",faceId:"ยืนยันด้วย Face ID",balance:"ยอดเงินคงเหลือ",pin:"ใส่รหัส PIN",confirm:"ยืนยันการชำระเงิน",cardNumber:"หมายเลขบัตร",payBtn:e=>`ชำระ ${e}`,otpTitle:"ยืนยันตัวตน (3-D Secure)",otpSent:"ส่งรหัส OTP ไปที่ +66 8x-xxx-5555 แล้ว",verify:"ยืนยัน",processing:"กำลังดำเนินการ…",done:"ชำระเงินสำเร็จ",back:"กำลังกลับไปที่ LINE…",demoBank:"ธนาคาร (จำลอง)",testCard:"บัตรทดสอบ"},en:{today:"Today",empty:"No messages yet",oaSub:"Official account",secure:"Secure checkout",requestedBy:e=>`Requested by ${e}`,total:"Total",expiresIn:e=>`Expires in ${e}`,choose:"Choose how to pay",methods:{promptpay:"PromptPay QR",truemoney:"TrueMoney Wallet",mobile_banking:"Mobile banking",card:"Credit / debit card"},note:"Paying here approves this purchase. The agent never sees your payment details.",closed:"This link has been closed",paidAlready:"Already paid",expiredWarn:"This request has expired. If you pay now, it will be refunded automatically.",scan:"Scan with your banking app",openBank:"Open banking app",bankTitle:"Confirm transfer",to:"To",via:"Via",faceId:"Confirm with Face ID",balance:"Balance",pin:"Enter PIN",confirm:"Confirm payment",cardNumber:"Card number",payBtn:e=>`Pay ${e}`,otpTitle:"Verify it’s you (3-D Secure)",otpSent:"Code sent to +66 8x-xxx-5555",verify:"Verify",processing:"Processing…",done:"Payment complete",back:"Returning to LINE…",demoBank:"Bank (simulated)",testCard:"Test card"},ja:{today:"今日",empty:"メッセージはまだありません",oaSub:"公式アカウント",secure:"安全なお支払い",requestedBy:e=>`${e} からのリクエスト`,total:"合計",expiresIn:e=>`残り ${e}`,choose:"支払い方法を選択",methods:{promptpay:"PromptPay QR",truemoney:"TrueMoney Wallet",mobile_banking:"モバイルバンキング",card:"クレジット / デビットカード"},note:"ここでの支払いが購入の承認になります。エージェントに支払い情報は渡りません。",closed:"このリンクは閉じられています",paidAlready:"支払い済み",expiredWarn:"このリクエストは期限切れです。今支払うと自動で返金されます。",scan:"銀行アプリで読み取ってください",openBank:"銀行アプリを開く",bankTitle:"送金の確認",to:"送金先",via:"方法",faceId:"Face ID で確認",balance:"残高",pin:"PIN を入力",confirm:"支払いを確定",cardNumber:"カード番号",payBtn:e=>`${e} を支払う`,otpTitle:"本人確認（3-D セキュア）",otpSent:"+66 8x-xxx-5555 に確認コードを送信しました",verify:"確認",processing:"処理中…",done:"支払い完了",back:"LINE に戻ります…",demoBank:"銀行（デモ）",testCard:"テストカード"}},H=class extends Error{},g={ui:"ja",phone:"th",scenario:0,playing:!0,speed:1,theme:"light"},d=()=>bt[g.ui],z=()=>Pt[g.phone],pe=class{constructor(){m(this,"aborted",!1);m(this,"cancels",new Set);m(this,"arms",new Set);m(this,"advance",null)}abort(){this.aborted=!0;for(let t of[...this.cancels])t()}check(){if(this.aborted)throw new H}sleep(t){return this.check(),t<=0?Promise.resolve():new Promise((n,a)=>{let s=()=>{clearTimeout(i),this.cancels.delete(s),a(new H)},i=setTimeout(()=>{this.cancels.delete(s),n()},t/g.speed);this.cancels.add(s)})}gate(t,n){return this.check(),new Promise((a,s)=>{let i,r,o=()=>{clearTimeout(i),r?.(),this.cancels.delete(h),this.arms.delete(p),this.advance===c&&(this.advance=null)},c=()=>{o(),a()},h=()=>{o(),s(new H)},p=()=>{clearTimeout(i),i=g.playing?setTimeout(c,t/g.speed):void 0};this.cancels.add(h),this.arms.add(p),this.advance=c,r=n?.(c),p()})}next(){this.advance?.()}rearm(){for(let t of[...this.arms])t()}},B=new pe,S=null,Me=null,me=0,Q=null,Ae=null,F=[],K=null,M=()=>{if(!S)throw new H;return S};function E(e,t=!1){if(!e||!t&&!window.matchMedia("(max-width: 1180px)").matches)return;let n=e.getBoundingClientRect();if(!n.height)return;let a=window.matchMedia("(max-width: 1180px)").matches?u("narration").getBoundingClientRect().bottom:0,s=Math.max(0,a),i=window.innerHeight;for(let r=e.parentElement;r;r=r.parentElement){let o=getComputedStyle(r);if(/(auto|scroll)/.test(o.overflowY)&&r.scrollHeight>r.clientHeight){let c=r.getBoundingClientRect();s=Math.max(s,c.top),i=Math.min(i,c.bottom)}}n.top>=s-1&&n.bottom<=i+1||e.scrollIntoView({block:"nearest",behavior:Re()})}var N=["agent","policy","link","user","verify","receipt"],I={agent:"",policy:"",link:"",user:"",verify:"",receipt:""},X="agent";function $t(){u("rail").innerHTML=`
+    <div class="rail-track"><div class="rail-fill"></div><div class="rail-token"></div></div>
+    <ol class="stations">${N.map((e,t)=>`<li class="station" data-s="${e}"><span class="dot">${t+1}</span><span class="label">${l(d().stations[t])}</span></li>`).join("")}</ol>
+    <p class="rail-caption"></p>`,Be()}function O(e,t=!1){let n=N.indexOf(e);N.forEach((a,s)=>{s<n&&(I[a]="done"),s>n&&(I[a]="")}),I[e]=t?"fail":"active",X=e,Be()}function Be(){let e=u("rail"),t=N.indexOf(X),n=`${t/(N.length-1)*100}%`,a=I[X]==="fail";e.querySelector(".rail-fill").style.width=n;let s=e.querySelector(".rail-token");s.style.left=n,s.classList.toggle("fail",a),N.forEach((i,r)=>{let o=e.querySelector(`[data-s="${i}"]`);o.className=`station ${I[i]}`,o.querySelector(".dot").innerHTML=I[i]==="fail"?v.cross:I[i]==="done"?v.check:String(r+1)}),e.querySelector(".rail-caption").textContent=`${t+1} · ${d().stations[t]}`}function nt(e,t){let n=U[g.scenario];u("step-count").textContent=`${String(me).padStart(2,"0")} / ${String(n.steps).padStart(2,"0")}`,u("step-title").textContent=e,u("step-body").textContent=t,u("dots").innerHTML=Array.from({length:n.steps},(a,s)=>`<span class="${s<me?"on":""}"></span>`).join(""),u("narration").classList.remove("finished")}function at(){let e=u("chat");e.scrollTo({top:e.scrollHeight,behavior:Re()})}function Ee(e){u("chat").appendChild(e),at(),E(u("agent-foot"))}function Xe(e,t){let n=document.createElement("div");n.className=`msg ${e}`,n.textContent=t,Ee(n)}function _t(e,t){return e==="request_purchase"?(t.items??[]).map(n=>`${n.sku} ×${n.quantity}`).join(", "):e==="request_refund"?`${b(Number(t.amount??0))}`:t.query?`“${t.query}”`:t.purchase_id?t.purchase_id:t.merchant_id?t.merchant_id:""}function xt(e){if(e.isError)return{text:e.result.code??"error",tone:"bad"};let t=e.result;return t?.result==="rejected_by_mandate"?{text:d().rejectedBadge,tone:"bad"}:t?.status?{text:d().status[t.status]??t.status,tone:t.status==="paid"?"ok":t.status==="awaiting_approval"?"warn":""}:Array.isArray(t?.data)?{text:d().results(t.data.length),tone:""}:{text:"ok",tone:"ok"}}function Mt(e,t){let n=document.createElement("details");return n.className="tool pending",n.innerHTML=`<summary><span class="ti">${v.tool}</span><span class="tn">${l(e)}</span><span class="ta">${l(_t(e,t))}</span><span class="tb">···</span></summary>
+    <div class="tj"><div class="tl">arguments</div><pre>${l(JSON.stringify(t,null,2))}</pre></div>`,Ee(n),n}function Tt(e,t){let n=xt(t);e.classList.remove("pending");let a=e.querySelector(".tb");a.textContent=n.text,a.className=`tb ${n.tone}`;let s=document.createElement("div");s.className="tj",s.innerHTML=`<div class="tl">result${t.isError?" · isError":""}</div><pre>${l(JSON.stringify(t.result,null,2))}</pre>`,e.appendChild(s)}function Ce(e){let t=u("agent-status");t.classList.toggle("on",!!e),t.querySelector("span").textContent=e??"",at()}function x(e,t="",n=!1){let a=document.createElement("li");a.className=`${t}${n?" mono":""}`,a.innerHTML=`<time>${l(he(M().now(),!0))}</time><span>${l(e)}</span>`;let s=u("log");return s.appendChild(a),s.scrollTop=s.scrollHeight,a}function Ze(e,t,n){if(!t)return"";let a=i=>`${Math.max(0,Math.min(100,i/t.limit*100))}%`,s=n>t.remaining;return`<div class="meter">
+    <div class="mh"><span>${l(e)}</span><span class="mv"><b>${l(b(t.remaining))}</b> <em>/ ${l(b(t.limit))}</em></span></div>
+    <div class="bar"><i class="spent" style="width:${a(t.spent)}"></i><i class="reserved" style="width:${a(t.reserved)}"></i>${n?`<i class="incoming${s?" over":""}" style="width:${a(s?Math.max(0,t.remaining):n)}"></i>`:""}</div>
+    ${n&&s?`<div class="mo">${l(d().thisRequest)} ${l(b(n))} &gt; ${l(b(t.remaining))}</div>`:""}
+  </div>`}function Ie(){let e=Ae;if(!e)return;let t=Q?.amount??0,n=t>e.perPurchase;u("mandate").innerHTML=`
+    <div class="ph"><h3>${l(d().mandate)} <span class="muted">· Claude</span></h3><span class="chip">${v.shield}<span>${l(d().verifiedOnly)}</span></span></div>
+    <div class="meter">
+      <div class="mh"><span>${l(d().perPurchase)}</span><span class="mv"><b>${l(b(e.perPurchase))}</b></span></div>
+      <div class="bar">${t?`<i class="incoming${n?" over":""}" style="width:${Math.min(100,t/e.perPurchase*100)}%"></i>`:""}</div>
+      ${t?`<div class="mo${n?"":" quiet"}">${l(d().thisRequest)} ${l(b(t))}${n?` &gt; ${l(b(e.perPurchase))}`:""}</div>`:""}
+    </div>
+    ${Ze(d().rows.daily,e.daily,t)}
+    ${Ze(d().rows.monthly,e.monthly,t)}
+    <div class="legend"><span><i class="spent"></i>${l(d().spent)}</span><span><i class="reserved"></i>${l(d().reserved)}</span><span><i class="incoming"></i>${l(d().thisRequest)}</span></div>`}function qt(e){let t=new Set(e.decision.violations.map(s=>s.code)),n=e.decision.budget,a=[{key:"mandate",fail:t.has("mandate_revoked")||t.has("mandate_expired"),detail:"active"},{key:"verified",fail:t.has("merchant_not_verified"),detail:e.merchant.name},{key:"scope",fail:t.has("merchant_not_allowed")||t.has("merchant_category_blocked"),detail:e.merchant.category},{key:"per",fail:t.has("per_purchase_limit"),detail:b(n.perPurchase)},{key:"daily",fail:t.has("daily_limit"),detail:n.daily?b(n.daily.remaining):""},{key:"monthly",fail:t.has("monthly_limit"),detail:n.monthly?b(n.monthly.remaining):""},{key:"pending",fail:t.has("too_many_pending"),detail:`${n.pendingRequests} < ${n.maxPendingRequests}`}];for(let s of a)(s.key==="per"||s.key==="daily"||s.key==="monthly")&&(s.detail=`${s.fail?">":"≤"} ${s.detail}`),s.key==="pending"&&s.fail&&(s.detail=s.detail.replace("<","≥"));return a}async function Ct(e,t){let n=qt(t),a=u("policy");a.innerHTML=`<div class="ph"><h3>${l(d().policy)}</h3><span class="amount mono">${l(b(t.amount))}</span></div>
+    <ul class="checks">${n.map(i=>`<li data-k="${i.key}"><span class="ci"></span><span class="cl">${l(d().rows[i.key])}</span><span class="cd mono">${l(i.detail)}</span></li>`).join("")}</ul><div class="verdict"></div>`,E(a,!0);for(let i of n){await e.sleep(D(140));let r=a.querySelector(`li[data-k="${i.key}"]`);r.classList.add(i.fail?"fail":"pass"),r.querySelector(".ci").innerHTML=i.fail?v.cross:v.check}let s=a.querySelector(".verdict");if(s.className=`verdict ${t.decision.allowed?"pass":"fail"}`,t.decision.allowed)s.textContent=d().verdictOk;else{let i=n.filter(r=>r.fail).map(r=>d().rows[r.key]);s.innerHTML=`<p>${l(d().verdictNg(i.join(g.ui==="ja"?"、":", ")))}</p>
+      <div class="agent-gets"><span>${l(d().agentGets)}</span><code>${l(t.decision.violations.map(r=>r.message).join(" "))}</code></div>`}}function Se(){let e=u("links"),t=M().now().getTime(),n=F.slice(0,4);e.innerHTML=`<div class="ph"><h3>${l(d().links)}</h3></div>${n.length?`<div class="link-list">${n.map(a=>{let s=a.status==="awaiting_approval",i=new Date(a.link.expiresAt).getTime()-t;return`<div class="link ${l(a.status)}" data-pid="${l(a.id)}">
+              <div class="lr"><b>${l(a.merchantName)}</b><span class="la mono">${l(b(a.amount))}</span></div>
+              <div class="lr sub"><span class="mono">${l(a.link.id)}</span><span class="st ${l(a.status)}">${l(d().status[a.status]??a.status)}</span></div>
+              <div class="lr sub"><span>${l(d().singleUse)}${a.payment?.method?` · ${l(a.payment.method)}`:""}</span>${s?`<span class="exp mono" data-exp="${l(a.link.expiresAt)}">${v.clock}<span>${l(d().expiresIn)} ${l(qe(i))}</span></span>`:""}</div>
+              ${a.latePayments.some(r=>r.refundId)?`<div class="note">${l(d().lateRefunded)}</div>`:""}
+            </div>`}).join("")}</div>`:`<p class="idle">${l(d().linksIdle)}</p>`}${K?`<div class="review"><div class="rv-h">${l(d().merchantReview)}</div><p>“${l(K.reason)}”</p>
+         <button id="merchant-refund" class="btn primary">${l(d().refundBtn(b(K.amount)))}</button></div>`:""}`}var Te=Promise.resolve();function j(){return Te=Te.then(async()=>{let e=S;if(!e)return;let[t,n]=await Promise.all([e.budget(),e.purchases()]);e===S&&(Ae=t,F=n,Ie(),Se(),st())}).catch(e=>console.error(e)),Te}var J=[],Le=0,V=null;function ge(){let e=u("line"),t=[`<div class="day">${l(z().today)}</div>`];!J.length&&!V&&t.push(`<p class="empty">${l(z().empty)}</p>`),J.forEach((n,a)=>{t.push(`<div class="lm${a>=Le?" new":""}"><div class="av">${kt}</div><div class="lb${n.action?" card":""}">
+      <div class="lt">${l(n.title)}</div><div class="lx">${l(n.body)}</div>
+      ${n.action?`<button class="lbtn" data-pid="${l(n.purchaseId)}">${l(n.action)}</button>`:""}
+      </div><time>${l(he(n.at))}</time></div>`)}),Le=J.length,V&&t.push(`<div class="ghost">${l(V)}</div>`),e.innerHTML=t.join(""),st(),e.scrollTop=e.scrollHeight}function st(){for(let e of document.querySelectorAll("#line .lbtn")){let t=F.find(s=>s.id===e.dataset.pid),n=t&&S?.link(t.link.id),a=!!(n&&!n.disabled&&!n.charges.some(s=>s.status==="successful"));e.classList.toggle("closed",!a)}}function Z(){if(!S)return;let e=S.now();u("ph-time").textContent=he(e),u("eng-clock").textContent=`BKK ${he(e,!0)}`;for(let t of document.querySelectorAll("[data-exp]")){let n=new Date(t.dataset.exp).getTime()-e.getTime(),a=t.closest("#sheet")?z().expiresIn(qe(n)):`${d().expiresIn} ${qe(n)}`,s=t.querySelector("span");s&&(s.textContent=a)}}function q(e){let t=u("sheet");if(e===null){t.classList.remove("open");return}t.innerHTML=`<div class="grab"></div>${e}`,t.scrollTop=0,t.classList.add("open")}function It(e){let t=[...e].reduce((o,c)=>(o*31+c.charCodeAt(0))%2147483647,7)||1,n=()=>(t=t*16807%2147483647)/2147483647,a=29,s=[],i=(o,c)=>`<rect x="${o}" y="${c}" width="7" height="7"/><rect x="${o+1}" y="${c+1}" width="5" height="5" fill="#fff"/><rect x="${o+2}" y="${c+2}" width="3" height="3"/>`,r=(o,c)=>o<8&&c<8||o>a-9&&c<8||o<8&&c>a-9||o>=11&&o<=17&&c>=11&&c<=17;for(let o=0;o<a;o++)for(let c=0;c<a;c++)!r(c,o)&&n()>.5&&s.push(`<rect x="${c}" y="${o}" width="1" height="1"/>`);return`<svg viewBox="-2 -2 ${a+4} ${a+4}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect x="-2" y="-2" width="${a+4}" height="${a+4}" fill="#fff"/>${s.join("")}${i(0,0)}${i(a-7,0)}${i(0,a-7)}<rect x="11.5" y="11.5" width="6" height="6" rx="1.5" fill="#1b3a6b"/><path d="M12.9 14.5h3.2M14.5 12.9v3.2" stroke="#fff" stroke-width="1"/></svg>`}async function R(e,t,n,a=1700,s=!1){let i=n;n.classList.add("hint"),n.dataset.tap=d().tap,E(n,s);try{await e.gate(a,r=>{let o=t.map(c=>{let h=p=>{p.preventDefault(),i=c,r()};return c.addEventListener("click",h),()=>c.removeEventListener("click",h)});return()=>o.forEach(c=>c())})}finally{n.classList.remove("hint")}return i.classList.add("pressed"),await e.sleep(D(220)),i}function St(e){let t=z(),n=M(),a=n.link(e.link.id),s=a?.charges.some(o=>o.status==="successful"),i=new Date(e.link.expiresAt).getTime()<=n.now().getTime(),r;return s?r=`<p class="hp-state ok">${v.check}<span>${l(t.paidAlready)}</span></p>`:a?.disabled?r=`<p class="hp-state">${l(t.closed)}</p>`:r=`${i?`<p class="hp-warn">${l(t.expiredWarn)}</p>`:""}
+      <div class="hp-label">${l(t.choose)}</div>
+      <div class="methods">${["promptpay","truemoney","mobile_banking","card"].map(o=>`<button class="method" data-m="${o}"><span class="mi">${o==="promptpay"?v.qr:o==="truemoney"?v.wallet:o==="mobile_banking"?v.bank:v.card}</span><span>${l(t.methods[o])}</span></button>`).join("")}</div>`,`<div class="hp">
+    <div class="hp-top">${v.lock}<span>${l(t.secure)} · Omise</span><em>demo</em></div>
+    <div class="hp-merchant">${l(e.merchantName)}</div>
+    <div class="hp-purpose"><span>${l(t.requestedBy(e.agentName))}</span><b>${l(e.purpose)}</b></div>
+    <table class="hp-items">${e.items.map(o=>`<tr><td>${l(o.name)} × ${o.quantity}</td><td class="mono">${l(b(o.amount))}</td></tr>`).join("")}<tr class="tot"><td>${l(t.total)}</td><td class="mono">${l(b(e.amount))}</td></tr></table>
+    ${i||s||a?.disabled?"":`<div class="hp-exp" data-exp="${l(e.link.expiresAt)}">${v.clock}<span></span></div>`}
+    ${r}
+    <p class="hp-note">${v.shield}<span>${l(t.note)}</span></p>
+  </div>`}async function Lt(e,t,n){let a=z();ge();let s=document.querySelector(`#line .lbtn[data-pid="${CSS.escape(t)}"]`);s&&await R(e,[s],s,1500);let i=(await M().purchases()).find(y=>y.id===t);e.check(),q(St(i)),Z(),E(u("phone")),await e.sleep(D(400));let r=[...document.querySelectorAll("#sheet .method")];if(!r.length)return await e.sleep(1600),q(null),n;let c=(await R(e,r,r.find(y=>y.dataset.m===n)??r[0],1900)).dataset.m,h=b(i.amount),p=()=>u("ph-go");if(c==="promptpay"&&(q(`<div class="hp"><div class="hp-top">${v.lock}<span>PromptPay · Omise</span><em>demo</em></div>
+      <div class="pp-band">PromptPay</div>
+      <div class="qr">${It(i.link.id)}</div><div class="qr-amt mono">${l(h)}</div><p class="hp-label c">${l(a.scan)}</p>
+      ${new Date(i.link.expiresAt).getTime()>M().now().getTime()?`<div class="hp-exp c" data-exp="${l(i.link.expiresAt)}">${v.clock}<span></span></div>`:""}
+      <button class="btn primary wide" id="ph-go">${l(a.openBank)}</button></div>`),Z(),await R(e,[p()],p(),1900)),c==="promptpay"||c==="mobile_banking")q(`<div class="bankapp"><div class="ba-top">${v.bank}<span>${l(a.demoBank)}</span></div>
+      <div class="ba-title">${l(a.bankTitle)}</div><div class="ba-amt mono">${l(h)}</div>
+      <dl><dt>${l(a.to)}</dt><dd>${l(i.merchantName)}</dd><dt>${l(a.via)}</dt><dd>${c==="promptpay"?"PromptPay":"Omise"}</dd><dt>Ref</dt><dd class="mono">${l(i.id)}</dd></dl>
+      <button class="btn primary wide" id="ph-go">${v.face}<span>${l(a.faceId)}</span></button></div>`),await R(e,[p()],p(),1900),u("sheet").querySelector(".bankapp").classList.add("scanning"),await e.sleep(D(800));else if(c==="truemoney"){q(`<div class="bankapp tm"><div class="ba-top">${v.wallet}<span>TrueMoney Wallet · demo</span></div>
+      <div class="ba-title">${l(a.confirm)}</div><div class="ba-amt mono">${l(h)}</div>
+      <dl><dt>${l(a.to)}</dt><dd>${l(i.merchantName)}</dd><dt>${l(a.balance)}</dt><dd class="mono">฿4,120.00</dd></dl>
+      <div class="pin-label">${l(a.pin)}</div><div class="pin" id="pin">${"<i></i>".repeat(6)}</div>
+      <button class="btn primary wide" id="ph-go">${l(a.confirm)}</button></div>`);for(let y of u("pin").querySelectorAll("i"))await e.sleep(D(110)),y.classList.add("on");await R(e,[p()],p(),1500)}else if(c==="card"){q(`<div class="hp"><div class="hp-top">${v.lock}<span>${l(a.secure)} · Omise</span><em>demo</em></div>
+      <div class="hp-merchant">${l(i.merchantName)}</div><div class="qr-amt mono left">${l(h)}</div>
+      <label class="field"><span>${l(a.cardNumber)} <em>${l(a.testCard)}</em></span><b class="mono">4242 4242 4242 4242</b></label>
+      <div class="field-row"><label class="field"><span>MM / YY</span><b class="mono">12 / 29</b></label><label class="field"><span>CVC</span><b class="mono">•••</b></label></div>
+      <button class="btn primary wide" id="ph-go">${l(a.payBtn(h))}</button></div>`),await R(e,[p()],p(),1800),q(`<div class="bankapp"><div class="ba-top">${v.shield}<span>3-D Secure · ${l(a.demoBank)}</span></div>
+      <div class="ba-title">${l(a.otpTitle)}</div><p class="otp-sent">${l(a.otpSent)}</p>
+      <div class="otp" id="otp">${"<i></i>".repeat(6)}</div><div class="ba-amt small">${l(i.merchantName)} · <span class="mono">${l(h)}</span></div>
+      <button class="btn primary wide" id="ph-go">${l(a.verify)}</button></div>`);let y="482915",P=[...u("otp").querySelectorAll("i")];for(let w=0;w<P.length;w++)await e.sleep(D(120)),P[w].textContent=y[w];await R(e,[p()],p(),1400)}return q(`<div class="result"><div class="spin"></div><p>${l(a.processing)}</p></div>`),await e.sleep(D(700)||1),O("verify"),await M().pay(i.link.id,c==="mobile_banking"?"mobile_banking_scb":c),e.check(),await j(),e.check(),q(`<div class="result ok"><div class="big">${v.check}</div><p class="rt">${l(a.done)}</p><p class="ra mono">${l(h)}</p><p class="rb">${l(a.back)}</p></div>`),await e.sleep(1500),q(null),c}function Rt(e){return{t:(t,n)=>g.ui==="ja"?t:n,async step(t,n,a){e.check(),me++,Q=null,Ie(),O(a),nt(t,n),await e.gate(2400+n.length*(g.ui==="ja"?30:16))},async user(t){e.check(),Xe("user",t),await e.sleep(800)},async agent(t){e.check();let n=document.createElement("div");n.className="msg agent typing",n.innerHTML="<i></i><i></i><i></i>",Ee(n),await e.sleep(700),n.remove(),Xe("agent",t),await e.sleep(1e3+t.length*12)},async tool(t,n={}){e.check();let a=M();x(d().log_tool(t),"call");let s=Mt(t,n),i=null;t==="request_purchase"&&(i=await a.preview(String(n.merchant_id),n.items),e.check(),Q=i,Ie(),O("policy"),await Ct(e,i)),await e.sleep(400);let r=await a.tool(t,n);if(e.check(),Tt(s,r),await j(),e.check(),t==="request_purchase"&&i){if(r.result?.result==="rejected_by_mandate")O("policy",!0),x(d().log_rejected(r.result.violations.map(o=>o.code).join(", ")),"bad");else if(!r.isError){let o=F.find(c=>c.id===r.result.id);if(o){let c=Math.round((new Date(o.link.expiresAt).getTime()-a.now().getTime())/6e4);x(d().log_allowed,"ok"),x(d().log_link(o.link.id,c))}O("link")}}if(t==="cancel_purchase"&&!r.isError&&x(d().log_cancelled),t==="request_refund"&&!r.isError){let o=r.result,c=o.refunds[o.refunds.length-1];K={purchaseId:o.id,amount:c.amount,reason:c.reason},Se(),x(d().log_refund_req(b(c.amount))),E(u("links"),!0)}return await e.sleep(800),Q=null,r.result},waiting:Ce,async approve(t,n){e.check(),O("user");let a=await Lt(e,t,n);return await e.sleep(500),a},async payQuietly(t,n){e.check();let a=(await M().purchases()).find(s=>s.id===t);await M().pay(a.link.id,n),e.check(),await j(),await e.sleep(600)},phoneNote(t){V=t,ge()},async timeJump(t){e.check();let n=u("timejump");n.querySelector("b").textContent=`+${t}:00`,n.querySelector("span").textContent=d().timeLater(t),n.classList.add("on"),x(d().log_time(t),"muted"),await e.sleep(1100),await M().advance(t*6e4),e.check(),await j(),Z(),F.some(a=>a.status==="expired")&&x(d().log_expired),await e.sleep(900),n.classList.remove("on"),await e.sleep(400)},async forgeWebhook(t){e.check(),await M().forgeWebhook(t),e.check(),await j(),O("verify",!0),await e.sleep(1800)},async merchantRefund(t){e.check(),Se();let n=u("merchant-refund");await R(e,[n],n,1900,!0);let a=await M().merchantRefund(t);e.check(),K=null,x(d().log_refunded(b(a.refundedAmount)),"ok"),await j(),await e.sleep(800)}}}function At(e){if(e.type==="notification")J.push({title:e.message.title,body:e.message.body,action:e.message.action?.label,purchaseId:e.purchase.id,at:M().now()}),V=null,ge(),x(d().log_notify(e.message.title),"line"),E(document.querySelector("#line .lm:last-of-type"));else if(e.type==="webhook")E(x(e.forged?d().log_forged(e.chargeId):d().log_webhook(e.chargeId),e.forged?"warn":""));else if(e.type==="verified"){let t={paid:d().log_paid,ignored:d().log_ignored,late_refunded:d().log_late,duplicate:d().log_dup}[e.outcome];E(x(t,e.outcome==="paid"?"ok":e.outcome==="duplicate"?"":"warn"))}else e.type==="log"&&x(e.text,"muted",!0)}function Bt(){document.documentElement.lang=g.ui,u("tagline").textContent=d().tagline,u("concept").textContent=d().concept,u("phone-lang-label").textContent=d().phoneLang,u("restart").setAttribute("aria-label",d().restart),u("restart").title=d().restart,u("theme").setAttribute("aria-label",d().theme),u("theme").title=d().theme,u("speed-label").textContent=d().speed,u("agent-title").textContent=d().agentTitle,u("agent-sub").textContent=d().agentSub,u("agent-foot").textContent=d().agentFoot,u("engine-title").textContent=d().engineTitle,u("engine-sub").textContent=d().engineSub,u("holds").innerHTML=`<div class="h-yes">${v.key}<span><em>${l(d().holds)}</em><b>${l(d().holdsYes)}</b></span></div>
+    <div class="h-no">${v.cross}<s>${l(d().holdsNo)}</s></div>`,u("log-title").textContent=d().log,u("oa-sub").textContent=z().oaSub,u("next").innerHTML=`${v.next}<span>${l(d().next)}</span>`,it();for(let[e,t]of[["ui-lang",g.ui],["phone-lang",g.phone],["speed",String(g.speed)]])for(let n of u(e).querySelectorAll("button"))n.setAttribute("aria-pressed",String(n.dataset.v===t));u("tabs").innerHTML=U.map((e,t)=>`<button role="tab" aria-selected="${t===g.scenario}" data-i="${t}"><span class="n mono">${String(t+1).padStart(2,"0")}</span>${l(e.title[g.ui])}</button>`).join("")}function it(){let e=u("play");e.innerHTML=g.playing?`${v.pause}<span>${l(d().pause)}</span>`:`${v.play}<span>${l(d().play)}</span>`,e.setAttribute("aria-pressed",String(g.playing))}async function A(e){B.abort();let t=B=new pe;g.scenario=e,me=0,Q=null,K=null,Ae=null,J.length=0,Le=0,V=null,F=[],N.forEach(i=>I[i]=""),X="agent",Me?.(),Me=null,u("chat").innerHTML="",u("log").innerHTML="",Ce(null),q(null),u("timejump").classList.remove("on"),Bt(),$t();let n=u("tabs").querySelector('[aria-selected="true"]');n&&u("tabs").scrollTo({left:n.offsetLeft-16,behavior:Re()});let a=U[e],s=await de.create({locale:g.phone,linksCanBeClosed:a.linksCanBeClosed});if(t===B){S=s,Me=S.on(At),ge(),u("policy").innerHTML=`<div class="ph"><h3>${l(d().policy)}</h3></div><p class="idle">${l(d().policyIdle)}</p>`,await j(),Z(),nt(a.title[g.ui],"");try{await a.run(Rt(t)),t.check(),Ce(null),N.forEach(i=>I[i]="done"),X="receipt",Be(),u("step-count").textContent=d().done,u("step-title").textContent=a.title[g.ui],u("step-body").innerHTML=`${l(d().doneBody)}${g.playing?` ${l(d().autoNext)}`:""}
+      <span class="after"><button class="link-btn" id="again">${l(d().replay)}</button><button class="link-btn" id="onward">${l(d().nextScenario)} →</button></span>`,u("dots").innerHTML=Array.from({length:a.steps},()=>'<span class="on"></span>').join(""),u("narration").classList.add("finished"),u("again").onclick=()=>A(g.scenario),u("onward").onclick=()=>A((g.scenario+1)%U.length),await t.gate(7e3),t===B&&A((g.scenario+1)%U.length)}catch(i){i instanceof H||(console.error(i),u("step-body").textContent=`Error: ${i.message}`)}}}function et(){document.documentElement.dataset.theme=g.theme,u("theme").innerHTML=g.theme==="dark"?v.sun:v.moon}function Ne(){let e=new URLSearchParams(location.search);e.get("lang")==="en"&&(g.ui="en");let t=e.get("phone");(t==="en"||t==="ja"||t==="th")&&(g.phone=t),e.get("autoplay")==="0"&&(g.playing=!1);let n=Number(e.get("speed"));n>0&&(g.speed=n);let a=e.get("theme");g.theme=a==="dark"||a==="light"?a:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light",et(),u("tabs").addEventListener("click",o=>{let c=o.target.closest("button[data-i]");c&&A(Number(c.dataset.i))}),u("play").addEventListener("click",()=>{g.playing=!g.playing,it(),B.rearm()}),u("next").addEventListener("click",()=>B.next()),u("restart").addEventListener("click",()=>A(g.scenario)),u("theme").addEventListener("click",()=>{g.theme=g.theme==="dark"?"light":"dark",et()});let s=(o,c)=>u(o).addEventListener("click",h=>{let p=h.target.closest("button[data-v]")?.dataset.v;p&&c(p)});s("ui-lang",o=>{o!==g.ui&&(g.ui=o,A(g.scenario))}),s("phone-lang",o=>{o!==g.phone&&(g.phone=o,A(g.scenario))}),s("speed",o=>{g.speed=Number(o)||1;for(let c of u("speed").querySelectorAll("button"))c.setAttribute("aria-pressed",String(c.dataset.v===o));B.rearm()}),document.addEventListener("keydown",o=>{o.target.closest("input, textarea, select")||(o.key===" "&&!o.target.closest("button, summary")?(o.preventDefault(),u("play").click()):o.key==="ArrowRight"&&B.next())});let i=u("narration");new ResizeObserver(()=>document.documentElement.style.setProperty("--sticky",`${i.offsetHeight+16}px`)).observe(i),setInterval(Z,1e3);let r=U.findIndex(o=>o.id===e.get("scenario"));A(r>=0?r:0)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",Ne):Ne();})();
+</script>
+</body>
+</html>

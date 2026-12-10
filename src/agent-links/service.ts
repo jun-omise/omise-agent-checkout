@@ -520,6 +520,8 @@ export class AgentLinksService {
       purchase.status = purchase.refundedAmount >= purchase.payment.amount ? 'refunded' : 'partially_refunded';
       this.addEvent(purchase, 'refunded', { refundId: refund.id, amount: refund.amount });
       await this.store.savePurchase(purchase);
+      const user = await this.store.getUser(purchase.userId);
+      if (user) await this.safeNotify('refunded', user, purchase);
       return purchase;
     });
   }
@@ -543,7 +545,14 @@ export class AgentLinksService {
       const fresh = await this.store.getPurchase(purchaseId);
       if (!fresh) return null;
       const merchant = await this.getMerchant(fresh.merchantId);
-      const charge = await this.providers.get(n.provider).retrieveCharge(n.chargeId, merchant);
+      let charge: ProviderCharge;
+      try {
+        charge = await this.providers.get(n.provider).retrieveCharge(n.chargeId, merchant);
+      } catch (error: any) {
+        // Forged or unknown charge ID (or a provider outage: polling catches up later).
+        this.log(`ignoring notification for ${n.chargeId}: could not verify it with the provider (${error?.message ?? error})`);
+        return fresh;
+      }
       if (!this.chargeBelongsTo(charge, fresh)) {
         this.log(`ignoring charge ${n.chargeId}: the provider does not tie it to link ${fresh.link.id}`);
         return fresh;

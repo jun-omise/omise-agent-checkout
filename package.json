@@ -14,6 +14,8 @@
     "start:links": "node dist/agent-links/server.js",
     "mcp:agent-links": "tsx src/agent-links/mcp/server.ts",
     "demo:links": "tsx src/agent-links/demo.ts",
+    "build:demo": "node scripts/build-agent-links-demo.mjs",
+    "typecheck:demo": "tsc -p demo/agent-links/tsconfig.json",
     "db:init": "tsx src/scripts/init-database.ts",
     "db:init:prod": "node dist/scripts/init-database.js",
     "test": "tsx --test test/agent-links/*.test.ts"
@@ -31,9 +33,9 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
     "@modelcontextprotocol/sdk": "^1.0.4",
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "omise": "^0.11.0",
-    "dotenv": "^16.4.7",
     "zod": "^3.24.1"
   },
   "optionalDependencies": {
@@ -43,6 +45,7 @@
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

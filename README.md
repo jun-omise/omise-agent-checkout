@@ -8,10 +8,13 @@ Let AI agents shop at Omise-verified merchants **without ever holding payment cr
 
 ```bash
 npm install
+open public/agent-links-demo.html                    # interactive demo: agent, engine and phone side by side
 npm run demo:links                                   # whole flow in one process (simulator)
-AGENT_LINKS_DEMO_AGENT_TOKEN=alk_demo npm run dev:links  # API on http://localhost:3100
-npm test                                             # 46 tests
+AGENT_LINKS_DEMO_AGENT_TOKEN=alk_demo npm run dev:links  # API on http://localhost:3100 (demo at /demo)
+npm test                                             # 55 tests
 ```
+
+The interactive demo is one self-contained HTML file. It runs the real policy engine, service and simulator in the browser, so every tool result it shows is genuine; only the agent's dialogue is scripted. Six scenarios: paying is approving, out-of-bounds requests, pending requests holding budget, verified merchants and forged webhooks, expiry with automatic refunds, and refund requests. UI in Japanese or English; the phone in Thai, English or Japanese. Rebuild it with `npm run build:demo` after changing `src/agent-links/` or `demo/agent-links/`.
 
 - Concept, architecture, API, MCP tools and roadmap (Japanese): **[docs/AGENT_LINKS_PLUS.md](docs/AGENT_LINKS_PLUS.md)**
 - Code: `src/agent-links/` · consumer-agent MCP server: `npm run mcp:agent-links`

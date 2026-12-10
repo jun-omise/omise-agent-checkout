@@ -1,7 +1,13 @@
 import type { Locale, PurchaseRequest, WalletUser } from './types.js';
 import { formatMoney } from './util.js';
 
-export type NotificationKind = 'approval_requested' | 'paid' | 'expired' | 'cancelled' | 'late_payment_refunded';
+export type NotificationKind =
+  | 'approval_requested'
+  | 'paid'
+  | 'expired'
+  | 'cancelled'
+  | 'late_payment_refunded'
+  | 'refunded';
 
 export interface Notification {
   kind: NotificationKind;
@@ -39,6 +45,8 @@ export function renderNotification(n: Notification, now = new Date()): RenderedN
   const mins = minutesUntil(p.link.expiresAt, now);
   const items = itemsSummary(p);
   const short = `${total} · ${p.merchantName}`;
+  const lastRefund = [...(p.refunds ?? [])].reverse().find((r) => r.refundId);
+  const refunded = formatMoney(lastRefund?.amount ?? p.refundedAmount ?? 0, p.currency);
 
   const copy: Record<NotificationKind, Record<Locale, Omit<RenderedNotification, 'short'>>> = {
     approval_requested: {
@@ -77,6 +85,11 @@ export function renderNotification(n: Notification, now = new Date()): RenderedN
       th: { title: 'คืนเงินอัตโนมัติ', body: `เราได้รับการชำระเงินหลังจากคำขอซื้อ ${p.id} ถูกปิดแล้ว จึงคืนเงินให้อัตโนมัติ` },
       en: { title: 'Automatic refund', body: `A payment arrived after request ${p.id} had closed, so it was refunded automatically.` },
       ja: { title: '自動返金', body: `締め切り後のリクエスト ${p.id} に支払いがあったため、自動で返金しました。` },
+    },
+    refunded: {
+      th: { title: 'คืนเงินแล้ว', body: `${p.merchantName} คืนเงิน ${refunded} ให้คุณแล้ว (${p.id})` },
+      en: { title: 'Refund issued', body: `${p.merchantName} refunded ${refunded} to you (${p.id})` },
+      ja: { title: '返金されました', body: `${p.merchantName} から ${refunded} が返金されました（${p.id}）` },
     },
   };
   return { ...(copy[n.kind][locale] ?? copy[n.kind].en), short };

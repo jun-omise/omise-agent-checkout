@@ -212,6 +212,7 @@ describe('refunds', () => {
     const rest = await ctx.service.executeRefund(p.id, { reason: 'Goodwill' });
     assert.equal(rest.status, 'refunded');
     assert.equal(rest.refundedAmount, 78_000);
+    assert.deepEqual(ctx.notifier.kinds(), ['approval_requested', 'paid', 'refunded', 'refunded']);
   });
 
   it('refuses refund requests outside the merchant window or for unpaid purchases', async () => {
@@ -242,6 +243,14 @@ describe('charge notifications are untrusted', () => {
     assert.equal(result?.status, 'awaiting_approval');
     assert.equal((await ctx.service.getPurchase(a.id)).latePayments.length, 0);
     assert.equal(ctx.simulated.getLink(b.link.id)?.refunds.length, 0, "must never refund someone else's charge");
+  });
+
+  it('ignores a notification for a charge the provider does not know', async () => {
+    const ctx = await setup();
+    const p = await requestOk(ctx);
+    const result = await ctx.service.handleChargeNotification({ provider: 'simulated', chargeId: 'chrg_forged', purchaseId: p.id });
+    assert.equal(result?.status, 'awaiting_approval');
+    assert.ok(ctx.logs.some((l) => l.includes('could not verify')));
   });
 
   it('applies each charge once even if notified repeatedly', async () => {

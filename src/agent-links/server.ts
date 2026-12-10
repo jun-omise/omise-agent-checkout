@@ -36,6 +36,7 @@ async function main() {
   app.listen(config.port, () => {
     console.log(`Omise Agent Links+ API listening on ${config.publicBaseUrl}`);
     console.log(`  providers: ${providers.kinds().join(', ')} · notifications: ${service.notificationChannel}`);
+    console.log(`  interactive demo: ${config.publicBaseUrl}/demo`);
   });
 }
 

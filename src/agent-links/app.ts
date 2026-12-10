@@ -1,4 +1,6 @@
 import express, { type Express } from 'express';
+import { existsSync } from 'fs';
+import { fileURLToPath } from 'url';
 import { ConsoleNotifier, LineNotifier, type Notifier } from './notifier.js';
 import { createAgentLinksRouter } from './http.js';
 import { LinksPlusProvider } from './providers/links-plus.js';
@@ -7,6 +9,9 @@ import { SimulatedProvider } from './providers/simulated.js';
 import { ProviderRegistry, type PaymentLinkProvider } from './providers/types.js';
 import { AgentLinksService } from './service.js';
 import { InMemoryAgentLinksStore, type AgentLinksStore } from './store.js';
+
+/** The interactive concept demo, built by `npm run build:demo`. */
+const DEMO_PAGE = fileURLToPath(new URL('../../public/agent-links-demo.html', import.meta.url));
 
 export interface AgentLinksConfig {
   port: number;
@@ -118,6 +123,13 @@ export function buildAgentLinksApp(config: AgentLinksConfig, options: BuildOptio
   app.disable('x-powered-by');
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', providers: providers.kinds(), notifier: notifier.channel });
+  });
+  app.get('/demo', (_req, res) => {
+    if (!existsSync(DEMO_PAGE)) {
+      res.status(404).type('text/plain').send('The demo page has not been built. Run `npm run build:demo`.');
+      return;
+    }
+    res.sendFile(DEMO_PAGE);
   });
   app.use(
     createAgentLinksRouter({
