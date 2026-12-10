@@ -5,7 +5,8 @@
  * The engine (policy, service, simulator, notification copy, serializers) is
  * bundled from src/agent-links, so the demo always runs the real code.
  *
- *   npm run build:demo   →   public/agent-links-demo.html
+ *   npm run build:demo   →   public/agent-links-demo.html   (served by the API at /demo)
+ *   npm run build:site   →   site/index.html                (static hosting: Vercel, Netlify, …)
  */
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const demoDir = path.join(root, 'demo/agent-links');
-const outFile = path.join(root, 'public/agent-links-demo.html');
+const outFile = path.resolve(root, process.argv[2] ?? 'public/agent-links-demo.html');
 
 const result = await build({
   entryPoints: [path.join(demoDir, 'main.ts')],

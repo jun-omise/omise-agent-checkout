@@ -93,7 +93,8 @@ demo/agent-links/       インタラクティブデモ（上のコードをブ�
 ├── scenarios.ts        6つの台本（セリフは台本、ツール結果は本物）
 ├── ui.ts / index.html  画面（エージェント・エンジン・スマホ）
 └── crypto-shim.ts      node:crypto の代わり（SHA-256・乱数）
-scripts/build-agent-links-demo.mjs → public/agent-links-demo.html（1ファイル）
+scripts/build-agent-links-demo.mjs → public/agent-links-demo.html（1ファイル）／ site/index.html（静的ホスティング用）
+vercel.json             Vercel の設定（build:site → site/ を公開）
 ```
 
 ### REST API
@@ -144,8 +145,9 @@ npm test                    # 55 テスト（ポリシー・サービス・HTTP/
 
 - ポリシーエンジン・サービス・シミュレーター・通知文面は `src/agent-links/` の本物のコードを、そのままブラウザで動かしています。ツールの結果は MCP サーバーが返すものと同じ JSON です。台本なのはエージェントのセリフだけです。
 - シナリオは6つ：支払い＝承認／範囲外は届かない／承認待ちも予算を確保／加盟店審査と偽の通知／期限切れと自動返金／返金リクエスト。
-- 画面の言語は日本語・英語、スマホは タイ語・英語・日本語 を切り替えられます。再生・一時停止・次へ・速度 2×、スマホの画面を自分でタップして進めることもできます。
-- URL パラメータ：`?scenario=late`、`?lang=en`、`?phone=en`、`?autoplay=0`、`?speed=2`、`?theme=dark`。
+- 画面の言語は英語（既定）・日本語、スマホは 英語（既定）・タイ語・日本語 を切り替えられます。再生・一時停止・次へ・速度 2×、スマホの画面を自分でタップして進めることもできます。
+- URL パラメータ：`?scenario=late`、`?lang=ja`、`?phone=th`、`?autoplay=0`、`?speed=2`、`?theme=dark`。
+- 静的ホスティング：`vercel.json` を用意しています。Vercel でこのリポジトリをインポートするか、リポジトリ直下で `npx vercel` を実行すると、`npm run build:site` が `site/index.html` を作り、`site` フォルダだけが公開されます（サーバーのコードはデプロイされません）。Netlify や Cloudflare Pages では、ビルドコマンド `npm run build:site`、公開ディレクトリ `site` を指定します。
 - `src/agent-links/` か `demo/agent-links/` を変更したら `npm run build:demo` で作り直します。台本は `test/agent-links/demo.test.ts` で本物のエンジンに対して検証しています。
 
 API サーバー（デモデータ付き）：

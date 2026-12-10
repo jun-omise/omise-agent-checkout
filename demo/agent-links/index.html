@@ -1,12 +1,18 @@
 <!DOCTYPE html>
-<html lang="ja" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Omise Agent Links+ · Concept demo</title>
-<meta name="claude:search" content="Interactive concept demo of agent payments: an AI shopping agent requests a purchase, a policy engine checks it against a spending mandate, and the person approves by paying a single-use payment link on a phone. Three panes show the agent chat with tool calls, the engine's checks and budget meters, and a phone with a chat notification and PromptPay, bank app, wallet and card checkout screens. Six playable scenarios with play, pause and step controls, in Japanese or English.">
-
+<meta name="claude:search" content="Interactive concept demo of agent payments: an AI shopping agent requests a purchase, a policy engine checks it against a spending mandate, and the person approves by paying a single-use payment link on a phone. Three panes show the agent chat with tool calls, the engine's checks and budget meters, and a phone with a chat notification and PromptPay, bank app, wallet and card checkout screens. Six playable scenarios with play, pause and step controls, in English or Japanese.">
 <meta name="description" content="How an AI agent shops without payment credentials: a mandate, a single-use Omise payment link, and paying as approval.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Omise Agent Links+ · Concept demo">
+<meta property="og:description" content="How an AI agent shops without payment credentials: a mandate, a single-use Omise payment link, and paying as approval.">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#e9eaec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141517" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff4f00'/%3E%3Cg fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' transform='translate(4 4)'%3E%3Cpath d='M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1'/%3E%3Cpath d='M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap">
@@ -682,8 +688,8 @@ details.tool[open] summary { border-bottom: 1px solid var(--line-2); }
     </div>
     <p class="tagline" id="tagline"></p>
     <div class="prefs">
-      <div class="seg solo" id="ui-lang" role="group" aria-label="Language"><button data-v="ja">日本語</button><button data-v="en">English</button></div>
-      <div class="seg"><span id="phone-lang-label"></span><div class="seg-inner" id="phone-lang" role="group"><button data-v="th">ไทย</button><button data-v="en">EN</button><button data-v="ja">JA</button></div></div>
+      <div class="seg solo" id="ui-lang" role="group" aria-label="Language"><button data-v="en">English</button><button data-v="ja">日本語</button></div>
+      <div class="seg"><span id="phone-lang-label"></span><div class="seg-inner" id="phone-lang" role="group"><button data-v="en">EN</button><button data-v="th">ไทย</button><button data-v="ja">JA</button></div></div>
       <button class="icon-btn" id="theme"></button>
     </div>
   </header>

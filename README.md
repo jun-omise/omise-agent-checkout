@@ -14,7 +14,9 @@ AGENT_LINKS_DEMO_AGENT_TOKEN=alk_demo npm run dev:links  # API on http://localho
 npm test                                             # 55 tests
 ```
 
-The interactive demo is one self-contained HTML file. It runs the real policy engine, service and simulator in the browser, so every tool result it shows is genuine; only the agent's dialogue is scripted. Six scenarios: paying is approving, out-of-bounds requests, pending requests holding budget, verified merchants and forged webhooks, expiry with automatic refunds, and refund requests. UI in Japanese or English; the phone in Thai, English or Japanese. Rebuild it with `npm run build:demo` after changing `src/agent-links/` or `demo/agent-links/`.
+The interactive demo is one self-contained HTML file. It runs the real policy engine, service and simulator in the browser, so every tool result it shows is genuine; only the agent's dialogue is scripted. Six scenarios: paying is approving, out-of-bounds requests, pending requests holding budget, verified merchants and forged webhooks, expiry with automatic refunds, and refund requests. UI in English (default) or Japanese; the phone in English (default), Thai or Japanese. Rebuild it with `npm run build:demo` after changing `src/agent-links/` or `demo/agent-links/`.
+
+**Hosting the demo.** It is a static page, so any static host works. `vercel.json` is set up: import this repository into Vercel and deploy, or run `npx vercel` from the repo root. Vercel runs `npm run build:site`, which writes `site/index.html`, and serves the `site` folder; no server code is deployed. On Netlify or Cloudflare Pages, use build command `npm run build:site` and output directory `site`. URL parameters: `?scenario=late`, `?lang=ja`, `?phone=th`, `?autoplay=0`, `?speed=2`, `?theme=dark`.
 
 - Concept, architecture, API, MCP tools and roadmap (Japanese): **[docs/AGENT_LINKS_PLUS.md](docs/AGENT_LINKS_PLUS.md)**
 - Code: `src/agent-links/` · consumer-agent MCP server: `npm run mcp:agent-links`

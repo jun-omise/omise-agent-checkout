@@ -7,6 +7,8 @@ pnpm-lock.yaml
 # Build output
 dist/
 build/
+site/
+.vercel/
 *.tsbuildinfo
 
 # Environment variables

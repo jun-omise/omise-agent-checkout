@@ -329,8 +329,8 @@ const PHONE = {
 class Aborted extends Error {}
 
 const settings = {
-  ui: 'ja' as UiLang,
-  phone: 'th' as PhoneLang,
+  ui: 'en' as UiLang,
+  phone: 'en' as PhoneLang,
   scenario: 0,
   playing: true,
   speed: 1,
@@ -1247,7 +1247,8 @@ function applyTheme() {
 
 export function boot() {
   const params = new URLSearchParams(location.search);
-  if (params.get('lang') === 'en') settings.ui = 'en';
+  const lang = params.get('lang');
+  if (lang === 'en' || lang === 'ja') settings.ui = lang;
   const phone = params.get('phone');
   if (phone === 'en' || phone === 'ja' || phone === 'th') settings.phone = phone;
   if (params.get('autoplay') === '0') settings.playing = false;

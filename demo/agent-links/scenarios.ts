@@ -183,7 +183,7 @@ export const SCENARIOS: Scenario[] = [
 
       await d.step(
         d.t('モバイルバンキングで支払う', 'Paid with mobile banking'),
-        d.t('タイで日常的に使われるモバイルバンキングでも、アプリでの確認がそのまま承認になります。', 'With mobile banking, the confirmation in the bank app is the approval.'),
+        d.t('タイで日常的に使われるモバイルバンキングでも、アプリでの確認がそのまま承認になります。', 'Mobile banking, which most people in Thailand use every day, works the same way: confirming in the bank app is the approval.'),
         'user'
       );
       await d.approve(purchase.id, 'mobile_banking');
@@ -266,7 +266,7 @@ export const SCENARIOS: Scenario[] = [
         d.t('ユーザーが見つけた安いイヤホンの店は、Omise の審査を通っていません。', 'The cheap earbuds the user found are sold by a shop that has not passed Omise review.'),
         'agent'
       );
-      await d.user(d.t('このワイヤレスイヤホン安いから買って（Unverified Gadget Hub）。', 'These wireless earbuds are cheap, buy them (Unverified Gadget Hub).'));
+      await d.user(d.t('このワイヤレスイヤホン安いから買って（Unverified Gadget Hub）。', 'These wireless earbuds from Unverified Gadget Hub are cheap. Buy a pair.'));
       await d.tool('search_merchants', { query: 'gadget' });
       await d.tool('request_purchase', {
         merchant_id: UNVERIFIED,
@@ -320,7 +320,7 @@ export const SCENARIOS: Scenario[] = [
     async run(d) {
       await d.step(
         d.t('15分で失効するリンク', 'Links that expire in 15 minutes'),
-        d.t('このシナリオでは、旧 Links API と同じく、Omise 側でリンクを無効化できない前提です。', 'Here, as with the classic Links API, the link cannot be disabled at Omise.'),
+        d.t('このシナリオでは、旧 Links API と同じく、Omise 側でリンクを無効化できない前提です。', 'This scenario assumes the link cannot be switched off at Omise, as with today’s Links API.'),
         'link'
       );
       await d.user(d.t('コールドブリューを6本頼んで。', 'Order a six-pack of cold brew.'));
@@ -339,7 +339,7 @@ export const SCENARIOS: Scenario[] = [
       await d.timeJump(16);
       await d.tool('get_purchase_status', { purchase_id: purchase.id });
       d.waiting(null);
-      await d.agent(d.t('期限内にお支払いがなかったので、リクエストは失効しました。お金は動いていません。', 'You didn’t pay in time, so the request expired. No money moved.'));
+      await d.agent(d.t('期限内にお支払いがなかったので、リクエストは失効しました。お金は動いていません。', 'The request wasn’t paid in time, so it expired. No money moved.'));
 
       await d.step(
         d.t('あとから古いリンクで払ってしまったら', 'What if the old link is paid later?'),
@@ -403,7 +403,7 @@ export const SCENARIOS: Scenario[] = [
         'receipt'
       );
       const status = await d.tool('get_purchase_status', { purchase_id: purchase.id });
-      await d.agent(d.t(`฿${(status.refunded_amount / 100).toFixed(2)} が返金されました。残りの1袋はそのままお使いください。`, `฿${(status.refunded_amount / 100).toFixed(2)} has been refunded. Enjoy the other bag.`));
+      await d.agent(d.t(`฿${(status.refunded_amount / 100).toFixed(2)} が返金されました。残りの1袋はそのままお使いください。`, `฿${(status.refunded_amount / 100).toFixed(2)} has been refunded. You can keep the other bag.`));
     },
   },
 ];

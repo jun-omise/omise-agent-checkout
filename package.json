@@ -15,6 +15,7 @@
     "mcp:agent-links": "tsx src/agent-links/mcp/server.ts",
     "demo:links": "tsx src/agent-links/demo.ts",
     "build:demo": "node scripts/build-agent-links-demo.mjs",
+    "build:site": "node scripts/build-agent-links-demo.mjs site/index.html",
     "typecheck:demo": "tsc -p demo/agent-links/tsconfig.json",
     "db:init": "tsx src/scripts/init-database.ts",
     "db:init:prod": "node dist/scripts/init-database.js",
